@@ -30,6 +30,26 @@ export function shouldPromptRefresh(previousId: string | null, currentId: string
   return previousId !== null && currentId !== null && previousId !== currentId
 }
 
+// 크롬은 포커스 없는 창의 confirm을 띄우지 않으므로, 포커스가 돌아올 때까지 안내를 미룬다
+let restartPromptPending = false
+
+export function promptServerRestartRefresh() {
+  if (!document.hasFocus()) {
+    restartPromptPending = true
+    return
+  }
+  restartPromptPending = false
+  if (window.confirm(SERVER_RESTART_MESSAGE)) {
+    window.location.reload()
+  }
+}
+
+if (typeof window !== 'undefined') {
+  window.addEventListener('focus', () => {
+    if (restartPromptPending) promptServerRestartRefresh()
+  })
+}
+
 function checkServerInstance() {
   void fetch('/api/health')
     .then((response) => (response.ok ? response.json() : null))
@@ -38,9 +58,7 @@ function checkServerInstance() {
       if (!currentId) return
       const previousId = serverInstanceId
       serverInstanceId = currentId
-      if (shouldPromptRefresh(previousId, currentId) && window.confirm(SERVER_RESTART_MESSAGE)) {
-        window.location.reload()
-      }
+      if (shouldPromptRefresh(previousId, currentId)) promptServerRestartRefresh()
     })
     .catch(() => {
       // 네트워크 오류는 무시한다
