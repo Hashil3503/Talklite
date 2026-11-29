@@ -235,7 +235,14 @@ export const RoomPage: React.FC<RoomPageProps> = ({ roomId, onExit, onKicked }) 
       setLoading(true)
       joinRoom(roomId, currentUserId)
         .then((room) => setCurrentRoom(room))
-        .catch(() => getRoom(roomId).then((room) => setCurrentRoom(room)))
+        .catch((joinErr) =>
+          getRoom(roomId).then((room) => {
+            // 비공개 방 멤버는 새로고침 때 입장이 실패하므로 getRoom으로 복원한다
+            // 멤버가 아니면 방을 띄우지 않고 원래 입장 오류를 그대로 던진다
+            if (!room.members.includes(currentUserId)) throw joinErr
+            setCurrentRoom(room)
+          })
+        )
         .catch((err) => {
           showToast(err.message || '방 정보를 불러오지 못했습니다.', 'error')
           onKicked()

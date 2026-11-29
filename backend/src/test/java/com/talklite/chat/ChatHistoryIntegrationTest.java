@@ -5,6 +5,7 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import com.talklite.auth.SessionResponse;
 import com.talklite.realtime.StompTestClient;
 import com.talklite.room.CreateRoomRequest;
+import com.talklite.room.JoinRequest;
 import com.talklite.room.RoomResponse;
 import com.talklite.room.RoomScope;
 import com.talklite.room.RoomType;
@@ -65,6 +66,14 @@ public class ChatHistoryIntegrationTest extends IntegrationTestCleanup {
         return objectMapper.readValue(json, RoomResponse.class).id();
     }
 
+    private void join(String roomId, String user) throws Exception {
+        mockMvc.perform(post("/api/rooms/" + roomId + "/join")
+                        .header("Authorization", tokenFor(user))
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(new JoinRequest(user))))
+                .andExpect(status().isOk());
+    }
+
     private JsonNode getMessages(String roomId) throws Exception {
         String json = mockMvc.perform(get("/api/rooms/" + roomId + "/messages")
                         .header("Authorization", tokenFor("ch-reader")))
@@ -85,6 +94,7 @@ public class ChatHistoryIntegrationTest extends IntegrationTestCleanup {
     void permanentRoomChatIsPersistedAndRestored() throws Exception {
         SessionResponse session = createSession("ch-host");
         String roomId = createPermanentRoom("History Game", "ch-host");
+        join(roomId, "ch-reader");
 
         StompTestClient client = new StompTestClient(port, session.token());
         try {
@@ -127,6 +137,7 @@ public class ChatHistoryIntegrationTest extends IntegrationTestCleanup {
     void redisCacheMissFallsBackToDatabase() throws Exception {
         SessionResponse session = createSession("ch-fallback-host");
         String roomId = createPermanentRoom("Fallback Game", "ch-fallback-host");
+        join(roomId, "ch-reader");
 
         StompTestClient client = new StompTestClient(port, session.token());
         try {
@@ -156,6 +167,7 @@ public class ChatHistoryIntegrationTest extends IntegrationTestCleanup {
     void roomDeletionDeletesAllChatHistory() throws Exception {
         SessionResponse session = createSession("ch-destroyer");
         String roomId = createPermanentRoom("Destroy Game", "ch-destroyer");
+        join(roomId, "ch-reader");
 
         StompTestClient client = new StompTestClient(port, session.token());
         try {

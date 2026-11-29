@@ -42,6 +42,7 @@ vi.mock('../components/voice/VoiceBar', () => ({ VoiceBar: () => null }))
 
 import { RoomPage } from './RoomPage'
 import { useRoomStore } from '../store/roomStore'
+import { joinRoom, getRoom } from '../lib/api'
 import type { RoomResponse } from '../lib/api'
 
 const roomFixture: RoomResponse = {
@@ -110,5 +111,42 @@ describe('RoomPage DEF-09 — IME 조합 중 Enter 전송 차단', () => {
     input.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', keyCode: 229, bubbles: true }))
 
     expect(sendChat).not.toHaveBeenCalled()
+  })
+})
+
+describe('RoomPage — non-member must not render the room', () => {
+  const outsiderRoom: RoomResponse = {
+    ...roomFixture,
+    id: 'room-outsider',
+    host: 'host-outsider',
+    members: ['host-outsider'],
+  }
+
+  beforeEach(() => {
+    localStorage.clear()
+    localStorage.setItem('talklite_uid', 'me-def09')
+    useRoomStore.setState({ currentRoom: null, messages: [] })
+  })
+
+  afterEach(() => {
+    cleanup()
+    useRoomStore.setState({ currentRoom: null, messages: [] })
+    localStorage.clear()
+    vi.restoreAllMocks()
+  })
+
+  it('when join fails and the getRoom result excludes the current user, it calls onKicked without setCurrentRoom', async () => {
+    const joinError = new Error('room is full')
+    vi.mocked(joinRoom).mockRejectedValue(joinError)
+    vi.mocked(getRoom).mockResolvedValue(outsiderRoom)
+    const setCurrentRoom = vi.spyOn(useRoomStore.getState(), 'setCurrentRoom')
+    const onKicked = vi.fn()
+
+    render(<RoomPage roomId={outsiderRoom.id} onExit={vi.fn()} onKicked={onKicked} />)
+
+    await waitFor(() => expect(onKicked).toHaveBeenCalled())
+    expect(vi.mocked(getRoom)).toHaveBeenCalledWith(outsiderRoom.id)
+    expect(setCurrentRoom).not.toHaveBeenCalledWith(outsiderRoom)
+    expect(useRoomStore.getState().currentRoom).toBeNull()
   })
 })

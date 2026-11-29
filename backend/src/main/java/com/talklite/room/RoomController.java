@@ -53,8 +53,19 @@ public class RoomController {
     public List<ChatMessage> getMessages(@PathVariable String roomId,
                                          @RequestParam(name = "limit", defaultValue = "50") int limit,
                                          @AuthenticatedUser String principal) {
-        requirePrivateMember(roomId, principal);
+        requireMember(roomId, principal);
         return chatService.recentMessages(roomId, limit);
+    }
+
+    /** 대화 내역은 공개·비공개와 무관하게 멤버만 조회 가능 (미존재 방은 서비스가 404 처리) */
+    private void requireMember(String roomId, String principal) {
+        Room room = roomMapper.find(roomId);
+        if (room == null) {
+            return;
+        }
+        if (!roomMapper.members(roomId).contains(principal)) {
+            throw new NotMemberException();
+        }
     }
 
     /** 비공개 방은 멤버만 조회 가능 (공개/미존재 방은 통과 — 미존재는 서비스가 404 처리) */

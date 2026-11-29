@@ -100,7 +100,7 @@ public class RoomAccessAndRealtimeAuthorizationTest extends IntegrationTestClean
     }
 
     @Test
-    @DisplayName("T-H2-03: 공개 방은 어떤 유효 토큰으로도 200")
+    @DisplayName("T-H2-03: 공개 방 정보는 어떤 유효 토큰으로도 200, 대화 조회는 멤버만 (비멤버 403 not_a_member)")
     void publicRoomVisibleToAnyAuthenticatedUser() throws Exception {
         String roomId = createRoom("h2-host-3", RoomScope.PUBLIC, RoomType.TEMPORARY);
 
@@ -109,6 +109,10 @@ public class RoomAccessAndRealtimeAuthorizationTest extends IntegrationTestClean
                 .andExpect(status().isOk());
         mockMvc.perform(get("/api/rooms/" + roomId + "/messages")
                         .header("Authorization", tokenFor("h2-stranger-3")))
+                .andExpect(status().isForbidden())
+                .andExpect(jsonPath("$.error").value("not_a_member"));
+        mockMvc.perform(get("/api/rooms/" + roomId + "/messages")
+                        .header("Authorization", tokenFor("h2-host-3")))
                 .andExpect(status().isOk());
     }
 
@@ -167,6 +171,34 @@ public class RoomAccessAndRealtimeAuthorizationTest extends IntegrationTestClean
     }
 
     // ---------- H3: chat / signal ----------
+
+    @Test
+    @DisplayName("T-H2-06: 공개 방 비멤버의 /chat 구독은 ERROR 없이 무시되고 채팅을 받지 못한다")
+    void publicRoomNonMemberChatSubscriptionIsSilentlyDropped() throws Exception {
+        String roomId = createRoom("h2-host-6", RoomScope.PUBLIC, RoomType.TEMPORARY);
+        join(roomId, "h2-member-6");
+
+        StompTestClient outsider = new StompTestClient(port, sessionService.create("h2-outsider-6").token());
+        try {
+            outsider.subscribe("/topic/room/" + roomId + "/chat");
+            assertNull(outsider.tryPoll(500), "non-member /chat subscription must not receive an ERROR frame");
+
+            StompTestClient member = new StompTestClient(port, sessionService.create("h2-member-6").token());
+            try {
+                member.subscribe("/topic/room/" + roomId + "/chat");
+                member.send("/app/room/" + roomId + "/chat",
+                        "{\"clientRequestId\":\"req-member-6\",\"content\":\"members only\"}");
+                String received = member.await(3);
+                assertNotNull(received, "member receives the chat message");
+                assertTrue(received.contains("req-member-6"));
+                assertNull(outsider.tryPoll(300), "non-member must not receive member chat");
+            } finally {
+                member.close();
+            }
+        } finally {
+            outsider.close();
+        }
+    }
 
     @Test
     @DisplayName("T-H3-01: 비멤버 채팅은 브로드캐스트도 저장도 되지 않는다")

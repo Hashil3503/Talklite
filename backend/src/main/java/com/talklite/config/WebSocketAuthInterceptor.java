@@ -5,6 +5,7 @@ import com.talklite.realtime.RoomEventPublisher;
 import com.talklite.realtime.RoomSessionRegistry;
 import com.talklite.room.Room;
 import com.talklite.room.RoomMapper;
+import com.talklite.room.RoomScope;
 import org.springframework.messaging.Message;
 import org.springframework.messaging.MessageChannel;
 import org.springframework.messaging.MessagingException;
@@ -24,7 +25,7 @@ import java.util.regex.Pattern;
 /**
  * STOMP 사전 인증/인가 (NFR-SEC-01, NFR-SEC-02).
  * - CONNECT: Authorization: Bearer <token> → SessionService 검증 → StompPrincipal 등록 (미인증 시 연결 거부)
- * - SUBSCRIBE: 허용된 토픽 화이트리스트만 구독 허용, 방 토픽은 비공개 방 멤버십 인가 검증
+ * - SUBSCRIBE: 허용된 토픽 화이트리스트만 구독 허용, 방 토픽은 비공개 방 멤버십 인가 검증, 공개 방 /chat 은 비멤버 구독을 조용히 무시
  */
 @Component
 public class WebSocketAuthInterceptor implements ChannelInterceptor {
@@ -95,6 +96,10 @@ public class WebSocketAuthInterceptor implements ChannelInterceptor {
                 String roomId = room.group(1);
                 String user = requireUser(accessor);
                 requirePrivateMember(roomId, user);
+                // 공개 방 비멤버의 채팅 구독은 ERROR 없이 무시한다 (연결 유지)
+                if (destination.endsWith("/chat") && isPublicNonMember(roomId, user)) {
+                    return null;
+                }
                 // DEF-03: Presence 리스너가 SessionDisconnectEvent 시 room/user를 복원할 수 있도록 SessionAttributes에 저장
                 if (accessor.getSessionAttributes() != null) {
                     accessor.getSessionAttributes().put("roomId", roomId);
@@ -163,5 +168,12 @@ public class WebSocketAuthInterceptor implements ChannelInterceptor {
                 && !roomMapper.members(roomId).contains(user)) {
             throw new MessagingException("not a member of private room");
         }
+    }
+
+    /** 공개 방이고 멤버가 아니면 true (방이 없으면 기존 동작 유지) */
+    private boolean isPublicNonMember(String roomId, String user) {
+        var room = roomMapper.find(roomId);
+        return room != null && room.scope() == RoomScope.PUBLIC
+                && !roomMapper.members(roomId).contains(user);
     }
 }
