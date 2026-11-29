@@ -11,7 +11,6 @@ import org.springframework.data.redis.core.StringRedisTemplate;
 import org.springframework.data.redis.core.script.DefaultRedisScript;
 import org.springframework.stereotype.Service;
 
-import java.time.Instant;
 import java.util.ArrayList;
 import java.util.LinkedHashSet;
 import java.util.List;
@@ -136,13 +135,6 @@ public class RoomService {
     }
 
     private RoomResponse joinInternal(Room room, String user) {
-        boolean shouldPromote = false;
-        if (room.type() == RoomType.PERMANENT) {
-            List<String> beforeMembers = roomMapper.members(room.id());
-            if (beforeMembers.isEmpty() || roomMapper.isOrphan(room.id())) {
-                shouldPromote = true;
-            }
-        }
         Long code = redis.execute(
                 joinScript,
                 List.of(
@@ -166,15 +158,6 @@ public class RoomService {
         if (result == -1L) {
             throw new RoomFullException();
         }
-        if (shouldPromote) {
-            roomMapper.updateHost(room.id(), user);
-            permanentRoomRepository.updateHost(room.id(), user, Instant.now().toEpochMilli());
-            roomMapper.clearOrphan(room.id());
-            Room promoted = roomMapper.find(room.id());
-            if (promoted != null) {
-                eventPublisher.roomEvent(ROOM_EVENT_HOST_MIGRATED, promoted, user, null);
-            }
-        }
         Room current = roomMapper.find(room.id());
         if (current == null) {
             throw new RoomNotFoundException(room.id());
@@ -192,19 +175,13 @@ public class RoomService {
         redis.opsForSet().remove(roomMapper.membersKey(roomId), user);
         redis.opsForZSet().remove(roomMapper.joinedAtKey(roomId), user);
         roomMapper.removeVoice(roomId, user);
-        if (room.host().equals(user)) {
+        // 영구 방은 생성자가 방장 권한을 계속 가진다 (위임 없음)
+        if (room.type() == RoomType.TEMPORARY && room.host().equals(user)) {
             String oldest = roomMapper.oldestMember(roomId);
             if (oldest != null) {
                 roomMapper.updateHost(roomId, oldest);
-                if (room.type() == RoomType.PERMANENT) {
-                    permanentRoomRepository.updateHost(roomId, oldest, System.currentTimeMillis());
-                }
                 room = roomMapper.find(roomId);
                 eventPublisher.roomEvent(ROOM_EVENT_HOST_MIGRATED, room, oldest, null);
-            } else {
-                if (room.type() == RoomType.PERMANENT) {
-                    roomMapper.markOrphan(roomId);
-                }
             }
         }
         eventPublisher.roomEvent(ROOM_EVENT_LEAVE, room, user, null);

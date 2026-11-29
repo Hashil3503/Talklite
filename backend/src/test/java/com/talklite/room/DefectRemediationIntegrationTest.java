@@ -50,6 +50,9 @@ public class DefectRemediationIntegrationTest extends IntegrationTestCleanup {
     private RoomMapper roomMapper;
 
     @Autowired
+    private PermanentRoomRepository permanentRoomRepository;
+
+    @Autowired
     private VoiceService voiceService;
 
     @Autowired
@@ -91,9 +94,9 @@ public class DefectRemediationIntegrationTest extends IntegrationTestCleanup {
     }
 
     @Test
-    @DisplayName("실제 런타임 검증 2 [DEF-02]: 0명 영구방 고아화 후 새로운 유저 입장 시 방장(👑) 자동 승계")
+    @DisplayName("실제 런타임 검증 2 [DEF-02 변경]: 영구방은 0명이 된 뒤 다른 사람이 들어와도 생성자가 방장 유지")
     void verifyDef02OrphanedHostPromotion() throws Exception {
-        // 1. 영구방 생성 (host: initial-host)
+        // 1. Create a permanent room hosted by initial-host
         CreateRoomRequest req = new CreateRoomRequest("StarCraft", List.of("ladder"), 4, RoomScope.PUBLIC, RoomType.PERMANENT, "initial-host");
         String res = mockMvc.perform(post("/api/rooms")
                         .header("Authorization", tokenFor("initial-host"))
@@ -103,39 +106,40 @@ public class DefectRemediationIntegrationTest extends IntegrationTestCleanup {
                 .andReturn().getResponse().getContentAsString();
         String roomId = objectMapper.readValue(res, RoomResponse.class).id();
 
-        // 2. 유일 인원인 initial-host 퇴장 -> 방 인원 0명 도달 및 orphan=true 마킹
+        // 2. The only member (creator) leaves -> room has 0 members, host unchanged
         mockMvc.perform(post("/api/rooms/" + roomId + "/leave")
                         .header("Authorization", tokenFor("initial-host"))
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(objectMapper.writeValueAsString(new JoinRequest("initial-host"))))
-                .andExpect(status().isOk());
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.host").value("initial-host"))
+                .andExpect(jsonPath("$.count").value(0));
 
-        assertTrue(roomMapper.isOrphan(roomId), "0명 영구방은 orphan 마킹되어야 함");
+        assertEquals("initial-host", roomMapper.find(roomId).host(), "host stays the creator in Redis");
+        assertEquals("initial-host", permanentRoomRepository.findById(roomId).orElseThrow().host(),
+                "host stays the creator in MariaDB");
 
-        // 3. 완전히 새로운 유저 new-hero가 0명 고아 영구방에 입장
-        String joinRes = mockMvc.perform(post("/api/rooms/" + roomId + "/join")
+        // 3. A brand-new user joins the empty permanent room -> creator keeps host rights
+        mockMvc.perform(post("/api/rooms/" + roomId + "/join")
                         .header("Authorization", tokenFor("new-hero"))
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(objectMapper.writeValueAsString(new JoinRequest("new-hero"))))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.host").value("new-hero")) // 방장 승계 확인!
-                .andExpect(jsonPath("$.count").value(1))
-                .andReturn().getResponse().getContentAsString();
+                .andExpect(jsonPath("$.host").value("initial-host"))
+                .andExpect(jsonPath("$.count").value(1));
 
-        RoomResponse joinedRoom = objectMapper.readValue(joinRes, RoomResponse.class);
-        assertEquals("new-hero", joinedRoom.host(), "최초 입장 유저가 새로운 방장이 되어야 함");
-        assertFalse(roomMapper.isOrphan(roomId), "입장 후 orphan 마킹 해제되어야 함");
+        assertEquals("initial-host", roomMapper.find(roomId).host(), "joining does not promote the joiner");
+        assertEquals("initial-host", permanentRoomRepository.findById(roomId).orElseThrow().host(),
+                "joining does not change MariaDB host");
 
-        // 4. 새로운 방장 new-hero는 정상적으로 방을 삭제할 수 있음
-        mockMvc.perform(delete("/api/rooms/" + roomId)
-                        .header("Authorization", tokenFor("new-hero"))
+        // 4. The creator rejoins -> still host
+        mockMvc.perform(post("/api/rooms/" + roomId + "/join")
+                        .header("Authorization", tokenFor("initial-host"))
                         .contentType(MediaType.APPLICATION_JSON)
-                        .content("{\"actor\":\"new-hero\"}"))
-                .andExpect(status().isNoContent());
-
-        mockMvc.perform(get("/api/rooms/" + roomId)
-                        .header("Authorization", tokenFor("new-hero")))
-                .andExpect(status().isNotFound());
+                        .content(objectMapper.writeValueAsString(new JoinRequest("initial-host"))))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.host").value("initial-host"))
+                .andExpect(jsonPath("$.count").value(2));
     }
 
     @Test

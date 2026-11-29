@@ -74,7 +74,7 @@ public class PermanentRoomPersistenceIntegrationTest extends IntegrationTestClea
     }
 
     @Test
-    @DisplayName("T-06: 영구 방 생성 시 MariaDB 저장, 방장 승계 DB 동기화, Redis 삭제 후 Rehydrator 복원 검증")
+    @DisplayName("T-06: 영구 방 생성 시 MariaDB 저장, Redis 삭제 후 Rehydrator 복원 검증")
     void permanentRoomPersistenceAndRehydrationFlow() throws Exception {
         String roomId = createRoom("StarCraft", List.of("clan", "ladder"), 6, RoomScope.PUBLIC, RoomType.PERMANENT, "initial-host");
 
@@ -90,16 +90,17 @@ public class PermanentRoomPersistenceIntegrationTest extends IntegrationTestClea
                         .content(objectMapper.writeValueAsString(new JoinRequest("second-user"))))
                 .andExpect(status().isOk());
 
+        // Permanent rooms never migrate the host: the creator keeps host rights
         mockMvc.perform(post("/api/rooms/" + roomId + "/leave")
                         .header("Authorization", tokenFor("initial-host"))
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(objectMapper.writeValueAsString(new JoinRequest("initial-host"))))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.host").value("second-user"));
+                .andExpect(jsonPath("$.host").value("initial-host"));
 
         Optional<Room> updatedInDb = permanentRoomRepository.findById(roomId);
         assertTrue(updatedInDb.isPresent());
-        assertEquals("second-user", updatedInDb.get().host(), "HostMigration 발생 시 MariaDB host도 갱신되어야 함");
+        assertEquals("initial-host", updatedInDb.get().host(), "MariaDB host stays the creator");
 
         redis.delete("room:" + roomId + ":meta");
         redis.delete("room:" + roomId + ":members");
@@ -110,7 +111,7 @@ public class PermanentRoomPersistenceIntegrationTest extends IntegrationTestClea
         mockMvc.perform(get("/api/rooms/" + roomId)
                         .header("Authorization", tokenFor("second-user")))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.host").value("second-user"))
+                .andExpect(jsonPath("$.host").value("initial-host"))
                 .andExpect(jsonPath("$.count").value(0));
 
         mockMvc.perform(get("/api/search?game=StarCraft"))

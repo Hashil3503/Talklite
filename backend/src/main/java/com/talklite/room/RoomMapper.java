@@ -211,22 +211,6 @@ public class RoomMapper {
         redis.opsForHash().put(metaKey(roomId), "host", newHost);
     }
 
-    /** DEF-02: PERMANENT 0명 고아 상태 마킹 (orphan=true) */
-    public void markOrphan(String roomId) {
-        redis.opsForHash().put(metaKey(roomId), "orphan", "true");
-    }
-
-    /** DEF-02: 고아 상태 해제 */
-    public void clearOrphan(String roomId) {
-        redis.opsForHash().delete(metaKey(roomId), "orphan");
-    }
-
-    /** DEF-02: 고아 상태 여부 확인 */
-    public boolean isOrphan(String roomId) {
-        Object v = redis.opsForHash().get(metaKey(roomId), "orphan");
-        return "true".equals(v) || "1".equals(v);
-    }
-
     /**
      * 영구방/역색인/초대코드 원자적 파기 (gc.lua, SCARD==0 가드).
      * 동시 입장이 있으면 0(false) 반환 → GC 취소. 이후 임시 밴 키(room:{id}:banned:*)는 SCAN으로 정리.

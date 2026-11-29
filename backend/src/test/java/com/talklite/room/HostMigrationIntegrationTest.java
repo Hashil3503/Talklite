@@ -14,6 +14,7 @@ import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
@@ -66,5 +67,40 @@ public class HostMigrationIntegrationTest extends IntegrationTestCleanup {
         RoomResponse room = objectMapper.readValue(after, RoomResponse.class);
         assertEquals("user-a", room.host());
         assertFalse(room.members().contains("host-mig"), "퇴장한 방장은 멤버에서 제거되어야 한다");
+    }
+
+    @Test
+    @DisplayName("T-04: permanent room keeps the creator as host when the host leaves (no migration)")
+    void permanentRoomKeepsCreatorAsHostOnLeave() throws Exception {
+        String createContent = mockMvc.perform(post("/api/rooms")
+                        .header("Authorization", tokenFor("perm-host"))
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(new CreateRoomRequest(
+                                "Permanent Game", List.of("perm-m"), 3,
+                                RoomScope.PUBLIC, RoomType.PERMANENT, "perm-host"))))
+                .andExpect(status().isOk())
+                .andReturn().getResponse().getContentAsString();
+        String roomId = objectMapper.readValue(createContent, RoomResponse.class).id();
+
+        mockMvc.perform(post("/api/rooms/" + roomId + "/join")
+                        .header("Authorization", tokenFor("perm-member"))
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(new JoinRequest("perm-member"))))
+                .andExpect(status().isOk());
+
+        // Host leaves while another member remains -> no HOST_MIGRATED, host unchanged
+        String after = mockMvc.perform(post("/api/rooms/" + roomId + "/leave")
+                        .header("Authorization", tokenFor("perm-host"))
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(new JoinRequest("perm-host"))))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.host").value("perm-host"))
+                .andExpect(jsonPath("$.count").value(1))
+                .andReturn().getResponse().getContentAsString();
+
+        RoomResponse room = objectMapper.readValue(after, RoomResponse.class);
+        assertEquals("perm-host", room.host(), "host is not migrated in a permanent room");
+        assertFalse(room.members().contains("perm-host"), "the leaving host is removed from members");
+        assertTrue(room.members().contains("perm-member"), "the remaining member stays");
     }
 }

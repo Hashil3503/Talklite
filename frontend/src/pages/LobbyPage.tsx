@@ -306,7 +306,7 @@ export function LobbyPage({
                     checked={type === 'PERMANENT'}
                     onChange={() => setType('PERMANENT')}
                   />
-                  <span>영구 방 (대화 영속화 & 방장 고아 자동 승계)</span>
+                  <span>영구 방 (대화 영속화 & 생성자 방장 유지)</span>
                 </label>
               </div>
             </div>
