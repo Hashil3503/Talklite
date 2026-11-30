@@ -43,16 +43,6 @@ export const ChatLog: React.FC = () => {
     }
   }, [messages.length, rowVirtualizer])
 
-  const handleImageLoad = useCallback(() => {
-    try {
-      if (typeof (rowVirtualizer as unknown as { measure: () => void }).measure === 'function') {
-        ;(rowVirtualizer as unknown as { measure: () => void }).measure()
-      } else {
-        rowVirtualizer.measure()
-      }
-    } catch {}
-  }, [rowVirtualizer])
-
   const markImageFailed = useCallback((mediaUrl: string) => {
     setFailedImages((current) => {
       const next = new Set(current)
@@ -130,6 +120,8 @@ export const ChatLog: React.FC = () => {
                 <div
                   key={virtualRow.key}
                   data-index={virtualRow.index}
+                  // 이미지 로드 등 행 높이 변화는 measureElement의 ResizeObserver가 이 행만 다시 잰다.
+                  // measure()는 모든 행 높이를 추정값으로 되돌려 행이 겹치므로 부르지 않는다
                   ref={rowVirtualizer.measureElement}
                   style={{
                     position: 'absolute',
@@ -174,7 +166,6 @@ export const ChatLog: React.FC = () => {
                                 src={msg.mediaUrl ?? undefined}
                                 alt={msg.content || '채팅 이미지'}
                                 loading="lazy"
-                                onLoad={handleImageLoad}
                                 onError={() => msg.mediaUrl && markImageFailed(msg.mediaUrl)}
                                 onClick={() => {
                                   if (!msg.mediaUrl) return
