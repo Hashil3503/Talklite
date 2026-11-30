@@ -70,7 +70,7 @@ public class HostMigrationIntegrationTest extends IntegrationTestCleanup {
     }
 
     @Test
-    @DisplayName("T-04: permanent room keeps the creator as host when the host leaves (no migration)")
+    @DisplayName("T-04: 영구 방은 방장이 나가도 위임하지 않고 생성자가 방장 유지")
     void permanentRoomKeepsCreatorAsHostOnLeave() throws Exception {
         String createContent = mockMvc.perform(post("/api/rooms")
                         .header("Authorization", tokenFor("perm-host"))
