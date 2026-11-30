@@ -48,6 +48,9 @@ export function LobbyPage({
   const [title, setTitle] = useState('')
   const [game, setGame] = useState('')
   const [tagsInput, setTagsInput] = useState('')
+  // 서버 normalizeTags와 같은 기준(공백 제거·소문자·중복 제거)으로 셈
+  const tooManyTags =
+    new Set(tagsInput.split(',').map((t) => t.trim().toLowerCase()).filter((t) => t.length > 0)).size > 5
   const [capacity, setCapacity] = useState(5)
   const [scope, setScope] = useState<RoomScope>('PUBLIC')
   const [type, setType] = useState<RoomType>('TEMPORARY')
@@ -87,6 +90,7 @@ export function LobbyPage({
       .split(',')
       .map((t) => t.trim())
       .filter((t) => t.length > 0)
+    if (tooManyTags) return
 
     try {
       const room = await createRoom({
@@ -274,7 +278,7 @@ export function LobbyPage({
 
             <div className="form-group">
               <label className="form-label" htmlFor="form-tags">
-                태그 (쉼표로 구분, 최대 5개)
+                태그 (쉼표로 구분, 중복 제외 최대 5개)
               </label>
               <input
                 id="form-tags"
@@ -283,6 +287,9 @@ export function LobbyPage({
                 value={tagsInput}
                 onChange={(e) => setTagsInput(e.target.value)}
               />
+              {tooManyTags && (
+                <p style={{ fontSize: 12, color: 'var(--brand-primary)', marginTop: 4 }}>태그는 5개 이하로만 달 수 있습니다.</p>
+              )}
             </div>
 
             <div className="form-group">
