@@ -5,10 +5,10 @@ import { useLobbyStore } from '../store/lobbyStore'
 import type { SearchField } from '../lib/api'
 
 const FIELD_PLACEHOLDERS: Record<SearchField, string> = {
-  all: '게임명·제목·태그 검색 (300ms 디바운스)...',
-  game: '게임명 검색 (300ms 디바운스)...',
-  title: '제목 검색 (300ms 디바운스)...',
-  tag: '태그 검색 (300ms 디바운스)...',
+  all: '게임명·제목·태그 검색...',
+  game: '게임명 검색...',
+  title: '제목 검색...',
+  tag: '태그 검색...',
 }
 
 export function SearchBar() {

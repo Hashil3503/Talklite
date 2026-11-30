@@ -142,7 +142,7 @@ export function LobbyPage({
           <h1 className="lobby-title">
             원하는 게임 파티를 찾고 <span className="gradient-text">즉시 음성에 참여하세요</span>
           </h1>
-          <p className="lobby-subtitle">디스코드 설치 없이 웹에서 1초 만에 연결되는 온디맨드 게이밍 보이스</p>
+          <p className="lobby-subtitle">설치 없이 게임 파티 모집과 음성 채팅을 한 곳에서</p>
           <SearchBar />
         </section>
 
