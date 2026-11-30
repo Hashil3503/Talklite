@@ -408,6 +408,9 @@ export const RoomPage: React.FC<RoomPageProps> = ({ roomId, onExit, onKicked }) 
                 }}
                 onCompositionEnd={handleCompositionEnd}
               />
+              <span style={{ fontSize: 12, color: 'var(--text-dim)', whiteSpace: 'nowrap', alignSelf: 'center' }}>
+                ({input.length}/500)
+              </span>
               <button type="submit" className="btn-chat-send" disabled={!input.trim() || uploading}>
                 {uploading ? '업로드 중...' : '전송'}
               </button>
