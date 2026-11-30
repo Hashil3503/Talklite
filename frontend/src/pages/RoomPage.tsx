@@ -10,75 +10,12 @@ import { VoiceBar } from '../components/voice/VoiceBar'
 import { joinRoom, getRoom, deleteRoom, uploadRoomImage, getRoomInviteCode } from '../lib/api'
 import { gameBadgeClass } from '../lib/gameBadge'
 import { getStoredUid } from '../lib/uid'
+import { compressToWebP } from '../lib/imageCompress'
 
 interface RoomPageProps {
   roomId: string
   onExit: () => void
   onKicked: () => void
-}
-
-async function compressToWebP(file: File): Promise<Blob> {
-  const maxW = 1920
-  // try createImageBitmap fast path
-  try {
-    if (typeof createImageBitmap === 'function') {
-      const bitmap = await createImageBitmap(file)
-      let w = bitmap.width
-      let h = bitmap.height
-      if (w > maxW) {
-        h = Math.round((h * maxW) / w)
-        w = maxW
-      }
-      const canvas = document.createElement('canvas')
-      canvas.width = w
-      canvas.height = h
-      const ctx = canvas.getContext('2d')
-      if (!ctx) throw new Error('no ctx')
-      ctx.drawImage(bitmap, 0, 0, w, h)
-      bitmap.close?.()
-      const blob: Blob | null = await new Promise((resolve) =>
-        canvas.toBlob((b) => resolve(b), 'image/webp', 0.8)
-      )
-      if (blob) return blob
-    }
-  } catch {}
-  // fallback: Image element
-  return new Promise((resolve, reject) => {
-    const url = URL.createObjectURL(file)
-    const img = new Image()
-    img.onload = () => {
-      let w = img.width
-      let h = img.height
-      if (w > maxW) {
-        h = Math.round((h * maxW) / w)
-        w = maxW
-      }
-      const canvas = document.createElement('canvas')
-      canvas.width = w
-      canvas.height = h
-      const ctx = canvas.getContext('2d')
-      if (!ctx) {
-        URL.revokeObjectURL(url)
-        reject(new Error('no ctx'))
-        return
-      }
-      ctx.drawImage(img, 0, 0, w, h)
-      URL.revokeObjectURL(url)
-      canvas.toBlob(
-        (b) => {
-          if (b) resolve(b)
-          else reject(new Error('toBlob failed'))
-        },
-        'image/webp',
-        0.8
-      )
-    }
-    img.onerror = () => {
-      URL.revokeObjectURL(url)
-      reject(new Error('image load failed'))
-    }
-    img.src = url
-  })
 }
 
 export const RoomPage: React.FC<RoomPageProps> = ({ roomId, onExit, onKicked }) => {
@@ -93,6 +30,8 @@ export const RoomPage: React.FC<RoomPageProps> = ({ roomId, onExit, onKicked }) 
   const [showEdit, setShowEdit] = useState(false)
   const [loading, setLoading] = useState(false)
   const [uploading, setUploading] = useState(false)
+  const [pendingImage, setPendingImage] = useState<File | null>(null)
+  const [pendingImageUrl, setPendingImageUrl] = useState<string | null>(null)
   const [inviteCode, setInviteCode] = useState<string | null>(null)
   const isComposingRef = useRef(false)
   const inputRef = useRef<HTMLInputElement>(null)
@@ -201,7 +140,7 @@ export const RoomPage: React.FC<RoomPageProps> = ({ roomId, onExit, onKicked }) 
     })
   }
 
-  const handlePaste = async (e: React.ClipboardEvent<HTMLInputElement>) => {
+  const handlePaste = (e: React.ClipboardEvent<HTMLInputElement>) => {
     const items = e.clipboardData?.items
     if (!items) return
     const imageItems: DataTransferItem[] = []
@@ -214,21 +153,22 @@ export const RoomPage: React.FC<RoomPageProps> = ({ roomId, onExit, onKicked }) 
     if (uploading) return
     const file = imageItems[0].getAsFile()
     if (!file) return
-    setUploading(true)
-    try {
-      const compressed = await compressToWebP(file)
-      const result = await uploadRoomImage(roomId, compressed, `paste-${Date.now()}.webp`)
-      const mediaUrl = (result as { mediaUrl?: string; url?: string }).mediaUrl ?? (result as { url: string }).url
-      if (mediaUrl) {
-        await sendImageChat(mediaUrl)
-      }
-    } catch (err) {
-      console.error('Clipboard image upload failed:', err)
-      showToast('이미지 업로드에 실패했습니다.', 'error')
-    } finally {
-      setUploading(false)
-    }
+    // 붙여넣은 이미지는 미리보기만 하고 전송은 제출 시점에 한다
+    setPendingImage(file)
+    setPendingImageUrl(URL.createObjectURL(file))
   }
+
+  const clearPendingImage = () => {
+    setPendingImage(null)
+    setPendingImageUrl(null)
+  }
+
+  // 미리보기 URL 해제 — 교체/취소/언마운트 시
+  useEffect(() => {
+    return () => {
+      if (pendingImageUrl) URL.revokeObjectURL(pendingImageUrl)
+    }
+  }, [pendingImageUrl])
 
   useEffect(() => {
     if (!currentRoom || currentRoom.id !== roomId) {
@@ -293,9 +233,33 @@ export const RoomPage: React.FC<RoomPageProps> = ({ roomId, onExit, onKicked }) 
     }
   }
 
-  const handleSend = (e: React.FormEvent) => {
+  const handleSend = async (e: React.FormEvent) => {
     e.preventDefault()
-    if (isComposingRef.current || !input.trim()) return
+    if (isComposingRef.current) return
+    // 대기 이미지가 있으면 압축·업로드 후 캡션과 함께 전송
+    if (pendingImage) {
+      if (uploading) return
+      setUploading(true)
+      try {
+        const compressed = await compressToWebP(pendingImage)
+        const result = await uploadRoomImage(roomId, compressed, `paste-${Date.now()}.webp`)
+        const mediaUrl = (result as { mediaUrl?: string; url?: string }).mediaUrl ?? (result as { url: string }).url
+        if (mediaUrl) {
+          await sendImageChat(mediaUrl, input)
+          clearPendingImage()
+          setInput('')
+          setMentionQuery(null)
+        }
+      } catch (err) {
+        // 실패 시 이미지와 텍스트를 유지해 재시도할 수 있게 한다
+        console.error('Clipboard image upload failed:', err)
+        showToast('이미지 업로드에 실패했습니다.', 'error')
+      } finally {
+        setUploading(false)
+      }
+      return
+    }
+    if (!input.trim()) return
     sendChat(input)
     setInput('')
     setMentionQuery(null)
@@ -385,6 +349,31 @@ export const RoomPage: React.FC<RoomPageProps> = ({ roomId, onExit, onKicked }) 
           <ChatLog />
 
           <div className="chat-input-container">
+            {pendingImageUrl && (
+              <div style={{ display: 'flex', alignItems: 'center', gap: 8, padding: '6px 8px' }}>
+                <img
+                  src={pendingImageUrl}
+                  alt=""
+                  style={{ maxHeight: 80, maxWidth: 160, borderRadius: 8, objectFit: 'contain' }}
+                />
+                <button
+                  type="button"
+                  onClick={clearPendingImage}
+                  aria-label="이미지 취소"
+                  style={{
+                    background: 'transparent',
+                    border: 'none',
+                    color: 'var(--text-muted)',
+                    fontSize: 16,
+                    lineHeight: 1,
+                    cursor: 'pointer',
+                    padding: 4,
+                  }}
+                >
+                  ✕
+                </button>
+              </div>
+            )}
             <form className="chat-input-row" onSubmit={handleSend}>
               <input
                 ref={inputRef}
@@ -411,7 +400,7 @@ export const RoomPage: React.FC<RoomPageProps> = ({ roomId, onExit, onKicked }) 
               <span style={{ fontSize: 12, color: 'var(--text-dim)', whiteSpace: 'nowrap', alignSelf: 'center' }}>
                 ({input.length}/500)
               </span>
-              <button type="submit" className="btn-chat-send" disabled={!input.trim() || uploading}>
+              <button type="submit" className="btn-chat-send" disabled={(!input.trim() && !pendingImage) || uploading}>
                 {uploading ? '업로드 중...' : '전송'}
               </button>
 

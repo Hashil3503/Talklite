@@ -28,6 +28,10 @@ vi.mock('../lib/audioPing', () => ({
   playVoiceLeaveSound: vi.fn(),
 }))
 
+vi.mock('../lib/imageCompress', () => ({
+  compressToWebP: vi.fn(async (f: File) => f),
+}))
+
 vi.mock('../store/voiceStore', () => ({
   useVoiceStore: {
     getState: () => ({ connectRoomVoice: vi.fn(async () => {}) }),
@@ -42,7 +46,7 @@ vi.mock('../components/voice/VoiceBar', () => ({ VoiceBar: () => null }))
 
 import { RoomPage } from './RoomPage'
 import { useRoomStore } from '../store/roomStore'
-import { joinRoom, getRoom } from '../lib/api'
+import { joinRoom, getRoom, uploadRoomImage } from '../lib/api'
 import type { RoomResponse } from '../lib/api'
 
 const roomFixture: RoomResponse = {
@@ -148,5 +152,95 @@ describe('RoomPage — non-member must not render the room', () => {
     expect(vi.mocked(getRoom)).toHaveBeenCalledWith(outsiderRoom.id)
     expect(setCurrentRoom).not.toHaveBeenCalledWith(outsiderRoom)
     expect(useRoomStore.getState().currentRoom).toBeNull()
+  })
+})
+
+describe('RoomPage — 클립보드 이미지 미리보기 후 전송', () => {
+  let sendChat: ReturnType<typeof vi.fn>
+  let sendImageChat: ReturnType<typeof vi.fn>
+
+  const imageFile = () => new File(['img'], 'paste.png', { type: 'image/png' })
+
+  const pasteImage = (input: HTMLInputElement) => {
+    const file = imageFile()
+    fireEvent.paste(input, {
+      clipboardData: {
+        items: [{ type: 'image/png', getAsFile: () => file }],
+      },
+    })
+    return file
+  }
+
+  beforeEach(() => {
+    localStorage.clear()
+    localStorage.setItem('talklite_uid', 'me-def09')
+    sendChat = vi.fn()
+    sendImageChat = vi.fn(async () => {})
+    useRoomStore.setState({
+      currentRoom: roomFixture,
+      messages: [],
+      sendChat: sendChat as unknown as (content: string) => Promise<void>,
+      sendImageChat: sendImageChat as unknown as (mediaUrl: string, caption?: string) => Promise<void>,
+    })
+    vi.mocked(uploadRoomImage).mockResolvedValue({ url: '/api/images/pasted.webp', mediaUrl: '/api/images/pasted.webp' })
+    // jsdom 에는 없는 object URL API 스텁
+    URL.createObjectURL = vi.fn(() => 'blob:mock-preview')
+    URL.revokeObjectURL = vi.fn()
+  })
+
+  afterEach(() => {
+    cleanup()
+    useRoomStore.setState({ currentRoom: null, messages: [] })
+    localStorage.clear()
+    vi.clearAllMocks()
+  })
+
+  it('이미지를 붙여넣으면 업로드/전송 없이 미리보기만 표시한다', async () => {
+    render(<RoomPage roomId={roomFixture.id} onExit={vi.fn()} onKicked={vi.fn()} />)
+    const input = screen.getByPlaceholderText(inputPlaceholder) as HTMLInputElement
+
+    pasteImage(input)
+
+    await waitFor(() => expect(screen.getByLabelText('이미지 취소')).toBeTruthy())
+    expect(uploadRoomImage).not.toHaveBeenCalled()
+    expect(sendImageChat).not.toHaveBeenCalled()
+    expect(sendChat).not.toHaveBeenCalled()
+  })
+
+  it('붙여넣기 후 설명을 입력해 제출하면 캡션과 함께 이미지를 전송하고 미리보기를 지운다', async () => {
+    const { container } = render(<RoomPage roomId={roomFixture.id} onExit={vi.fn()} onKicked={vi.fn()} />)
+    const input = screen.getByPlaceholderText(inputPlaceholder) as HTMLInputElement
+    const form = container.querySelector('form.chat-input-row') as HTMLFormElement
+
+    pasteImage(input)
+    await waitFor(() => expect(screen.getByLabelText('이미지 취소')).toBeTruthy())
+
+    fireEvent.change(input, { target: { value: '설명' } })
+    fireEvent.submit(form)
+
+    await waitFor(() => expect(sendImageChat).toHaveBeenCalledWith('/api/images/pasted.webp', '설명'))
+    expect(uploadRoomImage).toHaveBeenCalledTimes(1)
+    expect(sendChat).not.toHaveBeenCalled()
+    await waitFor(() => expect(screen.queryByLabelText('이미지 취소')).toBeNull())
+  })
+
+  it('이미지 취소를 누르면 미리보기가 사라지고 빈 텍스트 제출은 아무것도 전송하지 않는다', async () => {
+    const { container } = render(<RoomPage roomId={roomFixture.id} onExit={vi.fn()} onKicked={vi.fn()} />)
+    const input = screen.getByPlaceholderText(inputPlaceholder) as HTMLInputElement
+    const form = container.querySelector('form.chat-input-row') as HTMLFormElement
+
+    const file = pasteImage(input)
+    await waitFor(() => expect(screen.getByLabelText('이미지 취소')).toBeTruthy())
+    expect(URL.createObjectURL).toHaveBeenCalledWith(file)
+
+    fireEvent.click(screen.getByLabelText('이미지 취소'))
+    await waitFor(() => expect(screen.queryByLabelText('이미지 취소')).toBeNull())
+    expect(URL.revokeObjectURL).toHaveBeenCalled()
+
+    fireEvent.submit(form)
+
+    expect(uploadRoomImage).not.toHaveBeenCalled()
+    expect(sendImageChat).not.toHaveBeenCalled()
+    expect(sendChat).not.toHaveBeenCalled()
   })
 })
