@@ -1,32 +1,14 @@
-# React + TypeScript + Vite
+# Talklite 프런트엔드
 
-This template provides a minimal setup to get React working in Vite with HMR and some Oxlint rules.
+React 19 + TypeScript + Vite 웹 앱입니다. 프로젝트 설명과 전체 실행 방법은 [루트 README](../README.md)를 봅니다.
 
-Currently, two official plugins are available:
-
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Oxc](https://oxc.rs)
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/)
-
-## React Compiler
-
-The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
-
-## Expanding the Oxlint configuration
-
-If you are developing a production application, we recommend enabling type-aware lint rules by installing `oxlint-tsgolint` and editing `.oxlintrc.json`:
-
-```json
-{
-  "$schema": "./node_modules/oxlint/configuration_schema.json",
-  "plugins": ["react", "typescript", "oxc"],
-  "options": {
-    "typeAware": true
-  },
-  "rules": {
-    "react/rules-of-hooks": "error",
-    "react/only-export-components": ["warn", { "allowConstantExport": true }]
-  }
-}
+```bash
+npm install
+npm run dev          # 개발 서버 http://localhost:3000 (/api, /ws는 백엔드 8080으로 프록시)
+npm test             # vitest 단위 테스트
+npm run lint         # oxlint
+npm run build        # 타입 검사 + 프로덕션 빌드
+npm run check:noise  # RNNoise 잡음 감소 실측 (설치된 Chrome 필요)
 ```
 
-See the [Oxlint rules documentation](https://oxc.rs/docs/guide/usage/linter/rules) for the full list of rules and categories.
+개발 서버를 쓰려면 백엔드(8080)와 Redis·MariaDB가 먼저 떠 있어야 합니다(루트의 `start.bat`).
