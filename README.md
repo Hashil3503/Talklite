@@ -177,13 +177,13 @@ Talklite는 누구나 가볍게 방을 만들거나 들어가서 같이 게임�
 
 ## 🧪 Test & Quality (테스트 및 품질)
 
-백엔드 통합 테스트 **24개 클래스·99개**, 프런트엔드 단위 테스트(vitest) **7개 파일·25개**가 모두 통과합니다. 백엔드 테스트는 테스트 전용 DB(MariaDB `talklite_test`, Redis 1번 DB)를 쓰고 자동으로 정리하므로 개발용 데이터를 지우지 않습니다(`talklite_test`는 `docker/mariadb-init/` 초기화 스크립트가 생성).
+백엔드 통합 테스트 **24개 클래스·99개**, 프런트엔드 단위 테스트(vitest) **9개 파일·30개**가 모두 통과합니다. 백엔드 테스트는 테스트 전용 DB(MariaDB `talklite_test`, Redis 1번 DB)를 쓰고 자동으로 정리하므로 개발용 데이터를 지우지 않습니다(`talklite_test`는 `docker/mariadb-init/` 초기화 스크립트가 생성).
 
 ```bash
 # 백엔드 전체 회귀 테스트 (99/99)
 cd backend && .\mvnw.cmd test
 
-# 프런트엔드 단위 테스트 (25/25), 린트 & 빌드
+# 프런트엔드 단위 테스트 (30/30), 린트 & 빌드
 cd frontend && npm test && npm run lint && npm run build
 
 # RNNoise 실동작 검사 (설치된 Chrome에서 잡음 감소량 측정)
