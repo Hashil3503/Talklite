@@ -2,7 +2,7 @@ import { describe, expect, it, vi } from 'vitest'
 import { promptServerRestartRefresh, shouldPromptRefresh } from './stomp'
 
 describe('promptServerRestartRefresh', () => {
-  it('defers the confirm until the window regains focus', () => {
+  it('창이 다시 포커스될 때까지 확인창을 미룬다', () => {
     const hasFocus = vi.spyOn(document, 'hasFocus').mockReturnValue(false)
     const confirm = vi.spyOn(window, 'confirm').mockReturnValue(false)
 
@@ -23,15 +23,15 @@ describe('promptServerRestartRefresh', () => {
 })
 
 describe('shouldPromptRefresh', () => {
-  it('does not prompt when the server instance is seen for the first time', () => {
+  it('서버 실행 ID를 처음 보면 안내하지 않는다', () => {
     expect(shouldPromptRefresh(null, 'instance-a')).toBe(false)
   })
 
-  it('does not prompt when the instance id is unchanged', () => {
+  it('서버 실행 ID가 같으면 안내하지 않는다', () => {
     expect(shouldPromptRefresh('instance-a', 'instance-a')).toBe(false)
   })
 
-  it('prompts when the instance id changed after a server restart', () => {
+  it('서버 재시작으로 실행 ID가 바뀌면 안내한다', () => {
     expect(shouldPromptRefresh('instance-a', 'instance-b')).toBe(true)
   })
 })

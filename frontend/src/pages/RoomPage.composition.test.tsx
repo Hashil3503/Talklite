@@ -118,7 +118,7 @@ describe('RoomPage DEF-09 — IME 조합 중 Enter 전송 차단', () => {
   })
 })
 
-describe('RoomPage — non-member must not render the room', () => {
+describe('RoomPage — 비멤버에게는 방 화면을 띄우지 않음', () => {
   const outsiderRoom: RoomResponse = {
     ...roomFixture,
     id: 'room-outsider',
@@ -139,7 +139,7 @@ describe('RoomPage — non-member must not render the room', () => {
     vi.restoreAllMocks()
   })
 
-  it('when join fails and the getRoom result excludes the current user, it calls onKicked without setCurrentRoom', async () => {
+  it('입장에 실패하고 방 정보에 내가 없으면 setCurrentRoom 없이 onKicked를 부른다', async () => {
     const joinError = new Error('room is full')
     vi.mocked(joinRoom).mockRejectedValue(joinError)
     vi.mocked(getRoom).mockResolvedValue(outsiderRoom)
