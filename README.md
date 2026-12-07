@@ -1,283 +1,202 @@
-# 🎙️ Talklite — 온디맨드 게이머 파티 매칭 & 오픈 보이스 플랫폼
+# Talklite
 
-> 🟢 **서비스 중** — [**https://talklite.duckdns.org**](https://talklite.duckdns.org) · 무료 상시 서버 (Oracle Cloud ARM + Caddy HTTPS)
+> **회원가입·친구 추가·서버 가입 없이 게임명과 태그만으로 즉석 파티를 만들고, 바로 채팅과 그룹 음성 통화까지 할 수 있는 온디맨드 게이머 파티 매칭 웹 서비스**
 
-## 🛠️ Tech Stack (기술 스택)
-
-<div align="center">
-
-![React](https://img.shields.io/badge/React-61DAFB?style=for-the-badge&logo=react&logoColor=black)
-![TypeScript](https://img.shields.io/badge/TypeScript-3178C6?style=for-the-badge&logo=typescript&logoColor=white)
-![Vite](https://img.shields.io/badge/Vite-646CFF?style=for-the-badge&logo=vite&logoColor=white)
-![Zustand](https://img.shields.io/badge/Zustand-443E38?style=for-the-badge)
-![Tailwind CSS](https://img.shields.io/badge/Tailwind_CSS-06B6D4?style=for-the-badge&logo=tailwindcss&logoColor=white)
-![WebRTC](https://img.shields.io/badge/WebRTC-333333?style=for-the-badge&logo=webrtc&logoColor=white)
-<br />
-![Java](https://img.shields.io/badge/Java-f89820?style=for-the-badge&logo=openjdk&logoColor=white)
-![Spring Boot](https://img.shields.io/badge/Spring_Boot-6DB33F?style=for-the-badge&logo=springboot&logoColor=white)
-![Redis](https://img.shields.io/badge/Redis-DC382D?style=for-the-badge&logo=redis&logoColor=white)
-![MariaDB](https://img.shields.io/badge/MariaDB-003545?style=for-the-badge&logo=mariadb&logoColor=white)
-<br />
-![Docker](https://img.shields.io/badge/Docker-2496ED?style=for-the-badge&logo=docker&logoColor=white)
-![Oracle Cloud](https://img.shields.io/badge/Oracle_Cloud-F80000?style=for-the-badge)
-![Caddy](https://img.shields.io/badge/Caddy-1F88C0?style=for-the-badge&logo=caddy&logoColor=white)
-![Git](https://img.shields.io/badge/Git-F05032?style=for-the-badge&logo=git&logoColor=white)
-![GitHub](https://img.shields.io/badge/GitHub-181717?style=for-the-badge&logo=github&logoColor=white)
-
-</div>
-
----
-
-## 📌 Overview (프로젝트 개요)
-
-Talklite는 누구나 가볍게 방을 만들거나 들어가서 같이 게임할 사람을 모으고, 바로 음성 통화와 채팅을 할 수 있도록 만든 웹 서비스입니다. 주요 기능은 다음과 같습니다.
-
-- **익명 UUID 기반 즉시 참여** — 회원가입 없이 브라우저만으로 파티 생성/입장, 커스텀 닉네임 설정
-- **5종 게임 프리셋 & 부분일치 검색** — 인기 게임 원클릭 탭 + 게임명·제목·태그 부분일치(검색 범위 선택) + 약칭·영문 별칭(롤·배그·Valorant 등) 인식 + 300ms 디바운스 + 3×2 복합 정렬
-- **Opt-in 음성 통화** — 원할 때만 마이크를 켜는 1:N 그룹 보이스 (최대 6인), 로비에서도 통화 유지
-- **정밀 오디오 엔진 & 고급 음성 UX** — 200% 증폭·피크 컴프레서, 20단계 VU 미터, PTT, 온디바이스 AI 잡음 제거, 독립 출력 장치(`setSinkId`)
-- **인터랙티브 채팅 시스템** — 서버 확정 @멘션·무에셋 핑, 클립보드 이미지 미리보기 후 WebP 전송 & 라이트박스
-- **동적 방 관리 & 이중 라이프사이클** — 방장 실시간 수정·원자 재색인, 일회성 파티 자동 소멸(GC), 영구 방 영속화
-- **본인 확인 & 방 멤버 보호** — 서버가 발급한 UID+비밀값으로 세션 발급, 비공개 방 정보와 모든 방의 대화·시그널링은 방 멤버만
-
----
-
-## 🖼️ Screenshots (스크린샷)
-
-> 실제 서비스 화면 — 딥다크 Bento UI, 목업 1:1 일치
-
-<table align="center">
-  <tr>
-    <th align="center">로비 (파티 매칭)</th>
-    <th align="center">보이스 룸</th>
-  </tr>
-  <tr>
-    <td align="center" style="padding: 0 16px;">
-      <img src="docs/images/lobby.png" width="480" alt="Talklite 로비 화면" />
-    </td>
-    <td align="center" style="padding: 0 16px;">
-      <img src="docs/images/voice-room.png" width="480" alt="Talklite 보이스 룸 화면" />
-    </td>
-  </tr>
-</table>
-
-<table align="center">
-  <tr>
-    <th align="center">채팅 (멘션 &amp; 이미지)</th>
-    <th align="center">오디오 설정</th>
-  </tr>
-  <tr>
-    <td align="center" style="padding: 0 16px;">
-      <img src="docs/images/chat.png" width="480" alt="Talklite 채팅 화면" />
-    </td>
-    <td align="center" style="padding: 0 16px;">
-      <img src="docs/images/audio-settings.png" width="480" alt="Talklite 오디오 설정 화면" />
-    </td>
-  </tr>
-</table>
-
-<table align="center">
-  <tr>
-    <th align="center">통화 중 (로비에서도 통화 유지)</th>
-  </tr>
-  <tr>
-    <td align="center" style="padding: 0 48px;">
-      <img src="docs/images/talklite-in-call.png" width="480" alt="Talklite 통화 중 화면" />
-    </td>
-  </tr>
-</table>
-
-<table align="center">
-  <tr>
-    <th align="center">통화 중 플로팅 카드 (데모)</th>
-  </tr>
-  <tr>
-    <td align="center" style="padding: 0 48px;">
-      <img src="docs/images/floating-card-demo.gif" width="480" alt="통화 중 플로팅 카드 데모 (GIF)" />
-    </td>
-  </tr>
-</table>
-
-> 💡 **통화 중 플로팅 카드** — 로비를 둘러봐도 우하단 미니 카드로 통화가 유지됩니다. 드래그로 위치 이동이 가능합니다.
-
----
-
-## 🌟 Key Highlights (핵심 구현)
-
-### 1️⃣ Atomic Room Operations (Lua 기반 원자적 동시성 제어)
-정원 경쟁(Race Condition)은 분산 환경의 고전적 문제입니다. Talklite는 입장(`join.lua`)·음성 입장(`voice_join.lua`)·파괴 GC(`gc.lua`)·강제 삭제(`destroy.lua`)·방 수정 재색인(`update_room.lua`) 5종 Lua Script로 **조건 검사와 상태 변경을 Redis 단일 스레드 안에서 원자 처리**합니다.
-→ 검증: 방 입장 요청 500건을 동시 50개로 보내 정원 초과 입장 0건, 나머지는 409 반환. 요청당 평균 200ms·p95 500ms 미만 (MockMvc, `PerformanceLatencyIntegrationTest`)
-
-### 2️⃣ Search: 부분일치 + 게임 별칭 + 3×2 복합 정렬
-- **부분일치 검색**: 검색어(`q`)를 대소문자·공백 무시로 게임명·제목·태그에 부분일치 비교하고, 검색 범위(`field` = 전체/게임명/제목/태그)를 선택할 수 있습니다. (`리그오브` → 리그 오브 레전드)
-- **게임 별칭 매핑** (`GameAliases`): `롤`·`lol`, `배그`·`pubg`, `옵치`·`ow2`, `valorant` 등을 정식 명칭으로 정규화해, 영문으로 만든 방도 한글 프리셋 탭에 노출되고 약칭으로도 검색됩니다. 프리셋 탭은 별칭 반영 정확일치.
-- **태그 필터**는 Redis Set 역색인(`tag:{tag}:rooms`) `SINTER` 교집합으로 처리합니다. 게임명·검색어 조건은 부분일치를 위해 공개 방을 메모리에서 비교합니다(현재 규모 기준 설계, 대규모 시 인덱스 보강 예정).
-- **방 생성 이력** (`room_creation_log`): 입력 게임명 원문과 정규화 결과를 수집해 신규 별칭 발굴에 활용 (이용자 식별 정보 미저장).
-- **3×2 복합 정렬**: `latest` / `title` / `members` × `asc` / `desc`, 기본값 `latest/desc`, 화이트리스트 검증(400), Null-Safe 대소문자 무시 사전순 + 조건부 2차 키.
-- 방 수정 시 `update_room.lua`가 `oldGame`/`oldTags`를 원자적으로 `SREM`/`SADD` 재색인하여 검색 상태 실시간 동기화.
-
-### 3️⃣ P2P Voice Mesh with Precision Audio Engine (서버 비용 0원)
-- **WebRTC 1:N Mesh 토폴로지 (최대 6인)**: 미디어는 피어 간 직접 전송, 서버는 STOMP 시그널링 중계만 담당
-- **Perfect Negotiation 패턴**: Google 공용 STUN으로 NAT/방화벽 통과 및 시그널링 충돌 방지
-- **정밀 오디오 파이프라인 (`VoiceAudioEngine`)**:
-  - `MediaStreamSource` → (RNNoise) → `GainNode`(200% 증폭) → `DynamicsCompressorNode`(피크 방어) → 전송. 입력 레벨 미터용 `AnalyserNode`는 증폭기에서 갈라져 압축 전 레벨을 잽니다
-  - 참여자별 개별 볼륨(0\~200%)·마스터 볼륨(0\~100%), UID별 영구 기억, 장치 핫스왑
-- **온디바이스 AI 잡음 제거**: 말하는 쪽 브라우저에서 RNNoise(WASM 신경망)를 AudioWorklet으로 실행, 모델(약 157KB)은 통화 참여 시 온디맨드 로드, 실패 시 원음 바이패스, Web Audio 단일 가청 경로
-- **독립 출력 장치 라우팅 (Phase 13)**: 입력/출력 완전 분리, `AudioContext.setSinkId()` 핫스왑, 물리 장치 1:1 단일 노출
-- **고급 음성 UX & PTT**: 20단계 6그라디언트 VU, 3초 루프백 테스트, `event.code` PTT, 4중 Stuck Mute 방어
-
-### 4️⃣ Persistent Session & Floating Voice Widget (상주 세션 아키텍처)
-- `App.tsx` 최상위에서 `activeView: 'LOBBY' | 'ROOM'` 뷰 상태 호이스팅 — **로비 이동 중에도 WebRTC/STOMP 세션 무중단 유지**
-- 통화 중 로비 둘러보기 시 우하단 **미니 플로팅 통화 카드**(`FloatingVoiceWidget`): 30fps VU, Mute 토글, 원클릭 룸 복귀
-- 명시적 `[🚪 방 나가기]` 단일 3단계 Teardown(`leaveVoice → leaveRoom → setCurrentRoom(null)`)
-- 보이스바는 통화 참여 여부와 무관하게 **상시 렌더링**, 참여자 사이드바 좌측 하단 통화 제어 카드 배치
-
-### 5️⃣ Interactive Chat System (서버 확정 멘션 & 미디어 전송)
-- **서버 확정 @멘션**: 서버가 방 멤버 **UID**와 비교해 멘션 대상을 확정(`@UID`, 닉네임 멘션은 후속 예정), Web Audio 무에셋 핑 사운드(880Hz → 1760Hz) 합성
-- **메시지 길이**: 한 번에 500자까지(서버 검증), 입력칸에 `(n/500)` 글자 수 표시
-- **안전한 이미지 업로드**: 5MB/MIME 검증(`POST /api/rooms/{id}/images`), 클립보드(`Ctrl+V`)로 붙여 넣으면 미리보기(✕로 취소) 후 Enter·전송 때 WebP로 압축 업로드, 입력한 글은 이미지 설명으로 함께 전송, 라이트박스 뷰어
-- **방별 이미지 저장**: `uploads/images/{방ID}/`에 저장하고 `/api/images/{방ID}/{파일}`로 제공, 방이 사라지면(마지막 인원 퇴장·GC·방장 삭제) 폴더째 삭제
-- **고성능 렌더링**: TanStack Virtual 가상화 리스트, 행마다 ResizeObserver로 실제 높이를 재측정(이미지 로드 등 높이가 바뀐 행만)
-
-### 6️⃣ Dynamic Room Management & Dual Lifecycle
-- **동적 방 수정 (`PATCH /api/rooms/{id}`)**: 방장 권한(403)·정원 축소(409) 검증, `ROOM_UPDATED` 이중 STOMP 브로드캐스트
-- **방 제목(`title`) 7계층 원자 계약**: `Room` → DTO → Repository → Mapper → Service → Search 전 계층 동기화, 미입력 시 `[게임명] 파티` 기본값
-- **휘발성 방**: 마지막 인원이 나가면 즉시 Lua로 완전 파기 (Room GC). 방장이 나가면 가장 먼저 들어온 사람에게 `👑` 위임
-- **영구 방**: MariaDB 영속화 + `RoomRehydrator` 복원. **생성자가 방장 권한을 계속 유지**(나가도 위임하지 않고, 빈 방에 처음 들어온 사람도 방장이 되지 않음). 영구 강퇴 목록은 MariaDB에 저장해 서버 재시작 뒤에도 유지, Redis 대화 캐시가 모자라면 MariaDB 대화와 합쳐 복원
-- **탭 종료 처리**: 연결이 끊기면 멤버 목록에 "연결 끊김"으로 표시하고, **10초** 안에 돌아오지 않으면 일반 퇴장 처리(임시 방은 방장 위임·마지막 인원이면 파기)
-- **방 참여 유지**: 참여 중인 방을 탭 저장소(`sessionStorage`)에 기억해 로비에서 새로고침해도 방 참여 유지. 다른 방으로 옮기면 이전 방에서 바로 나감. 음성은 새로고침하면 끊김
-- **서버 재시작 대응**: `/api/health`의 `instanceId`로 재시작을 감지해 새로고침 확인창 표시(포커스 없는 창은 다시 포커스될 때). 서버 시작 15초 뒤 다시 연결하지 않은 멤버를 정리
-- **Self-Healing 인증**: 토큰이 없거나 만료돼 REST 요청이 401이면 세션을 다시 받고 1회 재시도, STOMP 재연결 때 방·로비 구독을 다시 등록. `@AuthenticatedUser`로 HTTP Bearer 인가 강제
-
-### 7️⃣ Security (본인 확인 & 방 멤버 보호)
-- **서버 발급 UID + 비밀값**: 첫 접속 때 서버가 UID와 비밀값을 발급하고, 비밀값은 SHA-256 해시만 MariaDB `user_credential`에 저장. 비밀값이 없거나 틀리면 새 UID를 발급해 남의 UID로 토큰을 받을 수 없음
-- **방 조회**: 방 정보 조회는 로그인 필요, 비공개 방은 멤버만(403 `not_a_member`). 대화 조회는 공개·비공개 모두 멤버만
-- **STOMP 구독 허용 목록**: `/topic/lobby`, `/topic/room/{id}`, `/chat`, `/speaker`, `/signal/{본인}`만 허용. 비공개 방 토픽은 멤버만, 공개 방 `/chat`은 비멤버 구독을 오류 없이 무시
-- **보내기 검사**: 방 멤버가 아니면(강퇴된 사람 포함) 채팅·시그널링·음성 참여 요청을 무시
-
----
-
-## 🏗️ Architecture (아키텍처)
-
-```
-[ Frontend (React 19 + Vite 7) ]
-   │
-   ├─ REST API (/api/*) ───────▶ [ Spring Boot 3.5 Backend ]
-   │  (Auth, Room, Search, Chat Image)│
-   │                                  ├─▶ [ Redis 7 ] (Hash/Set/ZSet/Lua/PubSub - 인메모리 & 동시성)
-   ├─ STOMP WebSocket (/ws) ──────────┤
-   │  (Chat, Signaling, Room Sync)    └─▶ [ MariaDB 11 ] (영구 방 & 대화 기록 영속화)
-   │
-   └─ WebRTC P2P Mesh (Voice) ──▶ [ Peer ↔ Peer (Google STUN) ]
-```
-
-**Relay-Only 규약**: 모든 실시간 이벤트는 Redis Pub/Sub 채널로만 발행되고, STOMP 브로드캐스트는 `RedisMessageSubscriber`가 단독 수행합니다. 단일 경로 설계로 이중 발송/로컬 브로드캐스트 누수 버그를 구조적으로 차단했습니다.
-
----
-
-## 🧪 Test & Quality (테스트 및 품질)
-
-백엔드 통합 테스트 **24개 클래스·99개**, 프런트엔드 단위 테스트(vitest) **9개 파일·30개**가 모두 통과합니다. 백엔드 테스트는 테스트 전용 DB(MariaDB `talklite_test`, Redis 1번 DB)를 쓰고 자동으로 정리하므로 개발용 데이터를 지우지 않습니다(`talklite_test`는 `docker/mariadb-init/` 초기화 스크립트가 생성).
-
-```bash
-# 백엔드 전체 회귀 테스트 (99/99)
-cd backend && .\mvnw.cmd test
-
-# 프런트엔드 단위 테스트 (30/30), 린트 & 빌드
-cd frontend && npm test && npm run lint && npm run build
-
-# RNNoise 실동작 검사 (설치된 Chrome에서 잡음 감소량 측정)
-npm run check:noise
-```
-
-| 테스트 클래스 | 테스트 수 | 검증 대상 | 결과 |
-| :--- | :---: | :--- | :---: |
-| `DefectRemediationIntegrationTest` | 5 | 실전 결함 DEF-01·02·03·04·06 (인증 강제, 영구 방 생성자 방장 유지, Presence 단절, 태그 정규화, 6인 Lua 가드) | ✅ PASS |
-| `SignalRealtimeIntegrationTest` | 3 | WebRTC 시그널링 Offer/Answer/ICE 및 보이스 정원 6인 가드 | ✅ PASS |
-| `HostMigrationIntegrationTest` | 2 | 임시 방 방장 퇴장 시 가장 먼저 들어온 사람에게 위임, 영구 방은 생성자 유지 | ✅ PASS |
-| `InviteAndAuthIntegrationTest` | 4 | 비공개 방 초대코드 발급, STOMP CONNECT/SUBSCRIBE 보안 인가 | ✅ PASS |
-| `SessionCredentialIntegrationTest` | 5 | 서버 발급 UID+비밀값, 틀린 비밀값·발급 안 된 UID 대체, 비밀값 SHA-256 저장 | ✅ PASS |
-| `RoomAccessAndRealtimeAuthorizationTest` | 8 | 방·대화 조회 인증, 비공개 방·대화 멤버만, STOMP 구독 허용 목록, 비멤버 채팅·시그널 차단 | ✅ PASS |
-| `KickApiIntegrationTest` | 4 | 방장 강퇴 (임시/영구 밴, 음성 퇴장 연동) | ✅ PASS |
-| `KickedUserRealtimeAccessIntegrationTest` | 1 | DEF-05: 강퇴된 사용자의 채팅 차단·음성 시작 무시 | ✅ PASS |
-| `RoomApiIntegrationTest` | 6 | 방 생성/입장/퇴장 REST + 정원 경계(7인·1인 거부) + title 기본값/truncate | ✅ PASS |
-| `CreateRoomTagNormalizationIntegrationTest` | 2 | 방 생성 때 중복 태그 정규화 후 5개 이하면 허용, 6개 이상이면 400 | ✅ PASS |
-| `RoomConcurrencyIntegrationTest` | 1 | 정원 3인 방에 10명 동시 입장 시 2명만 성공, 8명 409 (Lua 정원 원자 차단) | ✅ PASS |
-| `RoomDeletionIntegrationTest` | 4 | 영구 방 삭제, 비방장 403, 부재 404, 다중 인원 폭파 소멸 | ✅ PASS |
-| `RoomGcIntegrationTest` | 3 | 마지막 인원 퇴장 즉시 파기, 초대코드/역색인 SREM, 동시 입퇴장 2중 가드 | ✅ PASS |
-| `DisconnectGraceIntegrationTest` | 6 | 연결 끊김 10초 유예 퇴장, 마지막 인원이면 임시 방 파기, 재접속 시 유지, `MEMBER_OFFLINE`/`MEMBER_ONLINE`, `offlineMembers` | ✅ PASS |
-| `StartupMembershipSweepIntegrationTest` | 2 | 서버 시작 뒤 다시 연결하지 않은 멤버 정리, 연결된 멤버 유지 | ✅ PASS |
-| `PermanentRoomPersistenceIntegrationTest` | 2 | MariaDB 영속화, Re-hydration 복원, title 복원 | ✅ PASS |
-| `ChatHistoryIntegrationTest` | 3 | 영구 방 대화 저장, 과거순 복원, Redis 캐시 미스 MariaDB 폴백, 방 삭제 시 대화 소멸 | ✅ PASS |
-| `RoomUpdateIntegrationTest` | 4 | PATCH 수정, 비방장 403, 정원 축소 409, 태그 SREM/SADD 원자 재색인 | ✅ PASS |
-| `ComprehensiveAuditIntegrationTest` | 10 | 종합 결함 점검 (인증 401/403, 정원 409, 원자 재색인, 멘션/이메일 오탐 방어) | ✅ PASS |
-| `PerformanceLatencyIntegrationTest` | 1 | 방 입장 요청 500건(동시 50개) 정원 초과 0건, 평균 200ms·p95 500ms 미만 (MockMvc) | ✅ PASS |
-| `SearchApiIntegrationTest` | 19 | 태그 SINTER·부분일치·게임 별칭·검색 범위 필터, 3×2 복합 정렬, 대소문자 정규화, 위반 400, title null 혼합, 방 생성 이력 | ✅ PASS |
-| `LobbyVoiceCountIntegrationTest` | 1 | 음성 참여 후 검색·조회 응답의 음성 인원 갱신 | ✅ PASS |
-| `ChatRealtimeIntegrationTest` | 2 | STOMP 채팅 실시간 브로드캐스트(실제 서버, 3초 안 수신) 및 clientRequestId 에코 | ✅ PASS |
-| `ChatLatencyIntegrationTest` | 1 | 실제 서버 WebSocket 채팅 전달 지연 측정 (아래 표) | ✅ PASS |
-| **합계** | **99** | **결함 자동 테스트: DEF-01\~07·09 (DEF-05·07·09는 프런트 vitest 포함), DEF-08은 화면 확인** | **ALL PASS** |
-
-**채팅 전달 지연 측정** (`ChatLatencyIntegrationTest`, 보내는 사람과 받는 사람을 나눠 실제 서버 WebSocket으로 측정)
-
-| 조건 | 결과 |
+| 항목 | 내용 |
 | :--- | :--- |
-| 1건 전송 | 13.65ms |
-| 5명이 20건씩 동시 전송(500건 수신) | 평균 33.6ms · p95 50.6ms · 최대 52.5ms, 누락 0건 |
-
-> 같은 PC 안에서 잰 값이라 실제 인터넷 구간의 지연은 들어 있지 않습니다. 테스트 통과 기준은 넉넉하게(p95 1초 미만) 두었습니다.
+| **진행 기간** | 2026.08.20 \~ 2026.12 *(운영·유지보수 포함, 첫 커밋 2026-08-20 / 최근 커밋 2026-12-01)* |
+| **개발 형태** | 개인 프로젝트 (기획 · 설계 · 구현 · 배포 단독 수행) |
+| **집중 영역** | 풀스택 — 백엔드(Spring Boot, Redis, 실시간 STOMP) + 프론트엔드(React, WebRTC) |
+| **배포 링크** | [서비스 바로가기](https://talklite.duckdns.org) *(로그인 없이 확인 가능, 브라우저로 접속하면 익명 사용자로 바로 시작)* |
+| **관련 문서** | [GitHub 저장소](https://github.com/Hashil3503/Talklite) |
 
 ---
 
-## 🚀 Quick Start (실행 방법)
+## 1. 실행 화면 및 배포 링크
 
-### 원클릭 실행 (Windows 추천)
-```bash
-.\start.bat   # Docker + Spring Boot + Vite 일괄 기동
-.\stop.bat    # 전체 안전 종료
+Oracle Cloud 무료 ARM 서버(Docker 컨테이너 4개 + Caddy 자동 HTTPS)에 배포해 상시 운영 중입니다. 접속: https://talklite.duckdns.org
+
+| 로비 (파티 매칭) | 보이스 룸 |
+| :---: | :---: |
+| ![로비 화면](./docs/images/lobby.png) | ![보이스 룸 화면](./docs/images/voice-room.png) |
+
+| 채팅 (멘션 & 이미지) | 오디오 설정 |
+| :---: | :---: |
+| ![채팅 화면](./docs/images/chat.png) | ![오디오 설정 화면](./docs/images/audio-settings.png) |
+
+| 통화 중 플로팅 카드 (로비를 둘러봐도 통화 유지) |
+| :---: |
+| ![통화 중 플로팅 카드 데모](./docs/images/floating-card-demo.gif) |
+
+---
+
+## 2. 프로젝트 요약 (문제 · 내가 한 일 · 결과)
+
+- **문제**: 기존 음성 플랫폼은 서버 가입, 친구 추가, 채널 설정 같은 절차가 무거워 "지금 같이 할 사람"을 바로 구하기 어렵습니다. 기술적으로는 (1) 여러 사람이 동시에 같은 방에 들어올 때 정원이 초과되지 않아야 하고, (2) 서버 비용 없이 여러 명이 실시간으로 음성 통화해야 했습니다.
+- **내가 한 일**: 기획·설계·구현·배포를 혼자 수행했습니다.
+  - 백엔드: Spring Boot 3.5 / Java 21 기반 REST + STOMP 서버, Redis(Hash/Set/ZSet/Lua/Pub·Sub)와 MariaDB 하이브리드 저장, 서버 발급 UID 기반 인증·방 멤버 권한 검사
+  - 프론트엔드: React 19 + Zustand 상태 관리, WebRTC P2P Mesh 음성(최대 6인), Web Audio 기반 오디오 엔진, RNNoise 온디바이스 잡음 제거
+  - 배포: Docker Compose 4개 컨테이너를 Oracle Cloud 무료 ARM VM에 올리고 Caddy로 HTTPS 구성(월 $0)
+- **결과**
+  - 실제 서비스 배포·운영 중(2026-12 기준). 이용자 수 같은 사용 통계는 집계하지 않았습니다.
+  - 백엔드 통합 테스트 **24개 클래스·99개**, 프론트엔드 단위 테스트(vitest) **9개 파일·30개** 통과 (2026-12-01 기준, 로컬 실행)
+  - 정원 3명 방에 10명이 동시에 입장하는 테스트에서 2명만 성공하고 8명은 409 응답(정원 초과 0건, `RoomConcurrencyIntegrationTest`)
+  - 채팅 전달 지연: 5명이 20건씩 동시 전송(500건)해 평균 33.6ms, p95 50.6ms, 누락 0건 — **같은 PC 안에서 잰 값**이라 실제 인터넷 구간 지연은 포함되지 않음
+
+---
+
+## 3. 구현 범위 및 설계 구조
+
+### 전체 구조
+
+```mermaid
+flowchart LR
+  FE["Frontend<br/>React 19 + Vite 7"]
+  BE["Spring Boot 3.5 Backend"]
+  REDIS[("Redis 7<br/>실시간 방 상태·동시성<br/>Hash/Set/ZSet/Lua/Pub·Sub")]
+  DB[("MariaDB 11<br/>영구 방·대화·강퇴 목록·UID 비밀값 해시")]
+  PEER["다른 참여자 브라우저"]
+  STUN[["Google STUN"]]
+
+  FE -->|"REST /api/*<br/>인증·방·검색·채팅 이미지"| BE
+  FE <-->|"STOMP WebSocket /ws<br/>채팅·시그널링·방 동기화"| BE
+  BE --> REDIS
+  BE --> DB
+  FE <-->|"WebRTC P2P Mesh 음성"| PEER
+  FE -.-> STUN
 ```
-> Docker Desktop을 먼저 실행해 두어야 합니다. 꺼져 있으면 MariaDB에 접속하지 못해 백엔드가 종료됩니다.
 
-### 수동 실행
+- **Relay-Only 규약**: 모든 실시간 이벤트는 Redis Pub/Sub으로만 발행하고, STOMP 브로드캐스트는 `RedisMessageSubscriber` 한 곳에서만 수행합니다. 이중 발송·로컬 브로드캐스트 누수를 구조적으로 막기 위한 설계입니다.
+- **배포 구조**: 외부에는 Caddy(80/443)만 열고, 백엔드·Redis·MariaDB는 내부 네트워크에서만 접근합니다.
+### 핵심 구현 기능
+1. **Lua 기반 원자적 방 입장·정원 제어** — 입장·음성 입장·GC·삭제·방 수정 재색인 5종 Lua 스크립트로 조건 검사와 상태 변경을 Redis 안에서 한 번에 처리해 애플리케이션 락 없이 정원 초과를 막습니다 ([join.lua](./backend/src/main/resources/scripts/join.lua) · [update_room.lua](./backend/src/main/resources/lua/update_room.lua) · [RoomService](./backend/src/main/java/com/talklite/room/RoomService.java))
+2. **태그 역색인 검색 + 게임 별칭 + 3×2 복합 정렬** — 태그는 Redis Set 역색인(`SINTER`)으로 교집합 조회, 게임명·검색어는 부분일치(검색 범위 선택), `롤`·`lol`·`배그` 같은 별칭을 정식 게임명으로 정규화, 정렬은 `latest/title/members × asc/desc` 화이트리스트 검증 ([SearchService](./backend/src/main/java/com/talklite/search/SearchService.java) · [GameAliases](./backend/src/main/java/com/talklite/room/GameAliases.java))
+3. **WebRTC P2P Mesh 음성 + 오디오 엔진** — STOMP로 시그널링(Offer/Answer/ICE)만 중계하고 미디어는 피어 간 직접 전송, 참여자별 볼륨·200% 증폭·컴프레서·VU 미터·PTT·독립 출력 장치(`setSinkId`)·RNNoise 잡음 제거 ([webrtc.ts](./frontend/src/lib/webrtc.ts) · [voiceAudioEngine.ts](./frontend/src/lib/voiceAudioEngine.ts) · [denoiseEngine.ts](./frontend/src/lib/noise/denoiseEngine.ts))
+4. **서버 발급 UID + 방 멤버 권한 검사** — 첫 접속 때 서버가 UID와 비밀값을 발급하고 SHA-256 해시만 MariaDB에 저장, 방 조회·STOMP 구독·채팅·시그널링을 방 멤버만 허용 ([SessionService](./backend/src/main/java/com/talklite/auth/SessionService.java) · [WebSocketAuthInterceptor](./backend/src/main/java/com/talklite/config/WebSocketAuthInterceptor.java))
+5. **이중 라이프사이클 방 관리** — 휘발성 방은 마지막 인원이 나가면 즉시 파기, 영구 방은 MariaDB에 저장하고 서버 재시작 때 `RoomRehydrator`로 복원, 탭 종료는 10초 유예 후 퇴장 처리 ([RoomRehydrator](./backend/src/main/java/com/talklite/room/RoomRehydrator.java) · [PresenceEventListener](./backend/src/main/java/com/talklite/realtime/PresenceEventListener.java))
+6. **상주 세션 구조 + 플로팅 통화 위젯** — WebRTC·STOMP를 `App.tsx` 최상위에서 유지하고 화면만 전환해, 로비를 둘러봐도 통화가 끊기지 않고 우하단 미니 카드로 제어 ([App.tsx](./frontend/src/App.tsx) · [FloatingVoiceWidget.tsx](./frontend/src/components/voice/FloatingVoiceWidget.tsx))
+7. **인터랙티브 채팅** — 서버 확정 @멘션, 클립보드 이미지 붙여넣기 → WebP 압축 업로드(5MB·MIME 검증), TanStack Virtual 가상화 리스트 ([ChatService](./backend/src/main/java/com/talklite/chat/ChatService.java) · [ChatLog.tsx](./frontend/src/components/room/ChatLog.tsx))
+
+---
+
+## 4. 기술 스택과 선택한 이유
+
+| 영역 | 기술 | 선택한 이유 |
+| :--- | :--- | :--- |
+| **Frontend** | React 19, TypeScript 5, Vite 7, Tailwind CSS 4 | 모바일 우선 반응형 SPA. 목업 CSS를 Tailwind 토큰으로 옮겨 딥다크 Bento UI 구성 |
+| **State** | Zustand 5 | WebRTC Manager·AudioContext처럼 React 밖에서 수명이 관리되는 객체를 전역에서 다뤄야 해서, 보일러플레이트가 적고 외부 스토어 구독이 자유로운 Zustand 선택 (Redux 대비) |
+| **Realtime** | Spring WebSocket(STOMP), Redis Pub/Sub, `@stomp/stompjs` | Spring 내장 Simple Broker만으로는 멀티 인스턴스 브로드캐스트가 안 되어 발행은 Redis Pub/Sub 단일 경로, 구독은 STOMP로 중계하는 Relay-Only 구조 채택 |
+| **Voice** | WebRTC P2P Mesh, Web Audio API, RNNoise(WASM) | 6인 이하 소규모 파티가 대상이라 서버 미디어 릴레이(SFU)가 불필요 — 서버 비용·지연·구현 복잡도에서 Mesh가 유리. 잡음 제거는 서버 부하 없이 말하는 쪽 브라우저에서 실행 |
+| **Data** | Redis 7 (Hash/Set/ZSet + Lua), MariaDB 11 | 방 메타·멤버·체류시간·태그 역색인은 Redis로, 재시작에도 남아야 하는 영구 방·대화·강퇴 목록·UID 비밀값 해시는 MariaDB로 분리(하이브리드). Redis는 휘발 모드(`--save "" --appendonly no`)로 운영 |
+| **Backend** | Java 21, Spring Boot 3.5, Maven | 실시간 STOMP·Redis 연동이 안정적이고 통합 테스트(`@SpringBootTest`)로 동시성·보안 시나리오를 검증하기 쉬움 |
+| **Deploy / Test** | Docker Compose, Oracle Cloud Always Free ARM, Caddy, DuckDNS, JUnit(통합 테스트), Vitest | JVM 상주 프로세스·WebSocket·자체 DB가 필요해 서버리스(Vercel 등)는 불가. 무료 티어 비교 후 Oracle ARM 무료 VM만 상시 가동 조건을 충족해 선택, Caddy로 인증서 자동 발급 |
+
+---
+
+## 5. 주요 설계 판단 및 문제 해결
+
+### 1) WebRTC 통화에서 상대 목소리가 안 들리는 문제 — 원인 가설 2번 실패 후 근본 원인 해결
+- **문제**: 실환경 P2P 통화 테스트에서 상대방에게 내 목소리가 전혀 전달되지 않았습니다. 송신 게인 노드 제거, `AudioContext.resume()` 자동 호출, 송신 파이프라인 단순화 등 1·2차 시도는 모두 실패했습니다.
+- **내가 한 일 (선택 이유)**: 원인을 두 가지로 분리해 찾았습니다.
+  1. SDP보다 ICE Candidate가 먼저 도착하면 브라우저가 이를 버려 P2P 연결 자체가 맺어지지 않음 → `pendingCandidates` 대기 큐를 두고 SDP 협상 완료 직후 한꺼번에 연결 ([webrtc.ts](./frontend/src/lib/webrtc.ts))
+  2. Chromium은 원격 스트림을 `<audio>`로 재생하지 않고 Web Audio로만 연결하면 오디오 디코딩을 건너뛰는 문제 → 숨김 `<audio autoplay>`로 디코더를 깨움 ([voiceAudioEngine.ts](./frontend/src/lib/voiceAudioEngine.ts))
+  - 이후 `<audio>`와 Web Audio가 동시에 같은 소리를 내 로봇 목소리(빗살 필터 위상 간섭)가 나는 2차 문제가 생겨, `<audio>`를 `muted`로 두고 실제 출력은 Web Audio 한 경로(`masterGain → destination`)로 일원화했습니다.
+- **결과**: 3차 시도 후 상대방에게 목소리가 정상 전달되고, 로봇 변조음이 사라진 것을 실기기 통화로 확인했습니다. 당시 백엔드 회귀 테스트 52/52 통과, 프론트 린트 0 error·빌드 성공. (음질 변화는 청취 확인이며 별도 수치 측정은 하지 않았습니다.)
+- **참고**: 이 밖에도 마이크 신호가 스피커로 되돌아오던 루프백(분석 노드의 `destination` 직결 제거), `iceServers` 누락(Google STUN 추가)도 같은 방식으로 원인을 코드에서 찾아 고쳤습니다.
+
+### 2) 문서-코드 검수에서 드러난 인증·권한 구멍 보강
+- **문제**: 문서와 코드를 대조하는 검수에서 보안 결함 3건이 확인됐습니다. (1) 클라이언트가 보낸 UID로 그대로 세션 토큰을 발급해 남의 UID를 사칭할 수 있음, (2) 방 정보·대화 조회와 STOMP 구독에 방 멤버 검사가 없음, (3) 방 멤버가 아니어도(강퇴된 사람 포함) 채팅·시그널링을 보낼 수 있음.
+- **내가 한 일 (선택 이유)**:
+  - UID와 비밀값을 서버가 발급하고, 비밀값은 SHA-256 해시만 MariaDB(`user_credential`)에 저장. 비밀값이 없거나 틀리면 새 UID를 발급해 기존 UID로는 토큰을 못 받게 함 ([SessionService](./backend/src/main/java/com/talklite/auth/SessionService.java))
+  - STOMP 구독은 허용 목록(`/topic/lobby`, `/topic/room/{id}`, `/chat`, `/speaker`, `/signal/{본인}`)만 통과시키고, 비공개 방은 멤버만 구독 가능하게 함 ([WebSocketAuthInterceptor](./backend/src/main/java/com/talklite/config/WebSocketAuthInterceptor.java))
+  - 채팅·시그널링·음성 참여 요청은 서버에서 방 멤버 여부를 확인하고, 멤버가 아니면 무시
+  - 같은 검수에서 재연결 시 구독 복구, 탭 종료 10초 유예 퇴장, 영구 강퇴 목록의 MariaDB 저장 등도 함께 고침
+- **결과**: 위 시나리오를 자동 테스트로 고정했습니다(`SessionCredentialIntegrationTest` 5개, `RoomAccessAndRealtimeAuthorizationTest` 8개). 수정 후 운영 서버에 재배포했습니다([커밋 d371e7f](https://github.com/Hashil3503/Talklite/commit/d371e7f), 2026-11-30).
+
+### 3) 정원 경쟁(Race Condition)을 애플리케이션 락 없이 Lua로 처리
+- **문제**: 여러 사용자가 동시에 같은 방에 입장하거나, 방장이 정원을 줄이는 도중에 새 사용자가 들어오면 "조회 후 변경" 사이에 정원이 초과될 수 있습니다.
+- **내가 한 일 (선택 이유)**: 자바 쪽에서 락을 거는 대신, 조건 검사와 상태 변경을 Redis 단일 스레드 안에서 한 번에 실행하는 Lua 스크립트(`join.lua`, `voice_join.lua`, `gc.lua`, `destroy.lua`, `update_room.lua`)로 옮겼습니다. 방 수정 때는 이전 게임·태그를 같은 스크립트에서 읽어 `SREM`/`SADD`까지 원자적으로 재색인하므로 검색 인덱스에 고아 데이터가 남지 않습니다.
+- **결과**: 정원 3명 방에 10명이 동시 입장하면 2명 성공·8명 409, 입장 요청 500건(동시 50개) 테스트에서 정원 초과 0건을 확인했습니다. 정원 축소와 입장이 겹치는 경합은 `update_room.lua`가 409(`room_capacity_conflict`)로 막습니다. (같은 PC의 MockMvc 테스트이며, 응답시간 기준은 평균 200ms·p95 500ms 미만으로 설정한 통과 조건입니다.)
+
+---
+
+## 6. 직무별 상세 자료
+
+<details>
+<summary><b>[백엔드] API 요약 · 데이터 구조 · 테스트 결과</b></summary>
+
+- **주요 API**
+
+  | 구분 | 엔드포인트 | 설명 |
+  | :--- | :--- | :--- |
+  | 인증 | `POST /api/session` | UID·비밀값 발급/확인 후 세션 토큰 발급 (TTL 24h) |
+  | 방 | `POST /api/rooms`, `GET /api/rooms/{id}`, `PATCH /api/rooms/{id}`, `DELETE /api/rooms/{id}` | 생성·조회(비공개는 멤버만)·방장 수정(403/409 검증)·삭제 |
+  | 검색 | `GET /api/search` | 태그·게임명·검색어 부분일치, `sort`/`order` 3×2 정렬(잘못된 값은 400) |
+  | 채팅 | `POST /api/rooms/{id}/images` | 이미지 업로드(5MB·MIME 검증, 멤버만) |
+  | 초대 | `POST /api/invite/{code}/join` | 비공개 방 초대 코드 입장 |
+  | 상태 | `GET /api/health` | 서버 `instanceId`(재시작 감지용) |
+  | 실시간 | STOMP `/ws` | 채팅·시그널링(`/app/room/{id}/signal`)·방/로비 이벤트 |
+
+- **데이터 구조**: 영구 데이터는 MariaDB 테이블([schema.sql](./backend/src/main/resources/schema.sql))에, 실시간 방 상태는 Redis 키(방 Hash·멤버 Set·체류시간 ZSet·태그/게임 역색인·세션 등)에 둡니다.- **테스트**: 백엔드 통합 테스트 24개 클래스·99개 (`cd backend && .\mvnw.cmd test`). 테스트 전용 DB(MariaDB `talklite_test`, Redis 1번 DB)를 쓰고 자동 정리합니다. 클래스별 명세는 [테스트 소스 디렉터리](./backend/src/test/java/com/talklite)에서 확인할 수 있습니다.
+</details>
+
+<details>
+<summary><b>[프론트엔드] 지원 환경 · 컴포넌트 구조 · 성능</b></summary>
+
+- **지원 환경**: 모바일 우선 반응형, 데스크톱 대응. 음성 기능은 `getUserMedia`·WebRTC·AudioWorklet·`setSinkId`가 필요해 Chromium 계열 브라우저 기준으로 개발·검증했습니다.- **컴포넌트·상태 구조**: 화면(`pages/`) — 도메인 컴포넌트(`components/room`, `components/voice`) — 공통 UI(`components/common`) 구분, 상태는 Zustand 스토어 5개(`roomStore`, `voiceStore`, `lobbyStore`, `userStore`, `toastStore`), 브라우저 API 래퍼는 `lib/`(`webrtc`, `voiceAudioEngine`, `stomp`, `api` 등)로 분리.
+- **성능 관련 구현**: 채팅 목록은 TanStack Virtual로 가상화하고 행 높이는 `ResizeObserver`로 변경된 행만 재측정합니다. 검색은 300ms 디바운스를 적용했습니다.
+- **프론트 테스트**: `cd frontend && npm test` (vitest 9개 파일·30개), 린트 `npm run lint`, RNNoise 실동작 검사 `npm run check:noise`(선풍기 소음 45\~58dB 감소 측정, 말소리 SI-SDR 1.9 → 7.3dB — 말소리 샘플 wav는 저장소에 없고 `npm run check:noise -- <말소리.wav>`로 지정해 재현)
+
+</details>
+
+---
+
+## 7. 실행 방법
+
+### 사전 요구사항
+- Java 21, Node.js 22 (배포 이미지 기준), Docker Desktop (Redis·MariaDB 컨테이너용)
+
+### 설치 및 실행
 ```bash
-# 1) Docker 인프라 기동 (Redis 7 & MariaDB 11)
+git clone https://github.com/Hashil3503/Talklite.git
+cd Talklite
+```
+
+백엔드와 프런트엔드는 각각 실행 중인 상태로 유지되므로 터미널 두 개에서 따로 실행합니다. 두 터미널 모두 저장소 루트(`Talklite/`)에서 시작합니다.
+
+```bash
+# 터미널 1 — 인프라(Redis 7 & MariaDB 11) + 백엔드(8080)
 docker compose up -d
+cd backend && ./mvnw spring-boot:run        # Windows: .\mvnw.cmd spring-boot:run
+```
 
-# 2) 백엔드 기동 (8080)
-cd backend && .\mvnw.cmd spring-boot:run
-
-# 3) 프런트엔드 기동 (3000)
+```bash
+# 터미널 2 — 프런트엔드(3000)
 cd frontend && npm install && npm run dev
 ```
 
-- **웹 앱:** `http://localhost:3000` · **REST API:** `http://localhost:8080`
+- Windows에서는 Docker Desktop을 켠 뒤 `.\start.bat`으로 위 과정을 한 번에 실행하고 `.\stop.bat`으로 종료할 수 있습니다.
+- 접속: 웹 앱 `http://localhost:3000`, REST API `http://localhost:8080`
+- 로컬 개발용 DB 접속 정보는 `docker-compose.yml`·`application.yml`에 개발 전용 값으로 들어 있으며, 별도 `.env` 파일은 사용하지 않습니다. 운영 배포는 `docker-compose.prod.yml`의 환경 변수로 DB·Redis 주소를 덮어씁니다.
+
+### 테스트
+저장소 루트에서 실행합니다.
+
+```bash
+(cd backend && ./mvnw test)                     # 통합 테스트 99개 (docker compose up -d로 인프라 기동 필요)
+(cd frontend && npm test && npm run lint && npm run build)
+```
 
 ---
 
-## 📂 Project Structure (프로젝트 구조)
+## 8. 한계와 다음 계획
 
-```
-Talklite/
-├── backend/                             # Spring Boot 3.5 백엔드
-│   └── src/main/java/com/talklite/
-│       ├── auth/                        # 익명 세션 토큰 & @AuthenticatedUser 인가
-│       ├── chat/                        # @멘션 파싱, 대화 영속화, 이미지 업로드
-│       ├── config/                      # WebSocket STOMP, Redis Lua, Static Resource
-│       ├── controller/                  # HealthController (/api/health, 서버 instanceId)
-│       ├── realtime/                    # Redis Pub/Sub Relay-Only 브로드캐스트
-│       ├── room/                        # 방 도메인, title 계약, PATCH 수정, 영속화
-│       ├── search/                      # 부분일치·별칭 검색 + 3×2 복합 정렬 엔진
-│       ├── signaling/                   # WebRTC 시그널링 (Offer/Answer/ICE)
-│       └── voice/                       # 6인 음성 원자 가드 & 발화 상태
-├── frontend/                            # React 19 + TypeScript + Vite
-│   ├── tests/                           # RNNoise 실동작 검사 (check:noise)
-│   └── src/
-│       ├── components/                  # Header, SearchBar, RoomCard, VoiceBar, FloatingVoiceWidget,
-│       │                                # AudioSettingsModal, NicknameModal, ChatLog, MemberList, Toast 등
-│       ├── lib/                         # webrtc, voiceAudioEngine, noise(RNNoise), audioDetector, gamePresets, stomp, api
-│       ├── store/                       # Zustand (roomStore, voiceStore, lobbyStore, userStore, toastStore)
-│       └── pages/                       # LobbyPage, RoomPage
-├── docs/                                # README 스크린샷 (docs/images)
-├── docker-compose.yml                   # Redis 7 & MariaDB 11 오케스트레이션
-└── start.bat / stop.bat                 # 원클릭 기동/종료 스크립트
-```
+- **현재 한계**
+  - 음성은 P2P Mesh라 6인 이하 소규모 파티 기준이며, 인원이 늘면 SFU 같은 구조가 필요합니다. TURN 서버 없이 STUN만 사용해 일부 네트워크에서는 연결이 안 될 수 있습니다.
+  - 성능·지연 수치는 같은 PC에서 잰 값이고, 실제 인터넷 구간이나 대규모 동시 접속 부하 테스트는 하지 않았습니다.
+  - 게임명·검색어 조건은 공개 방을 메모리에서 비교하는 방식이라 방이 매우 많아지면 인덱스 보강이 필요합니다.
+  - 채팅 멘션은 현재 UID 기준이며 닉네임 멘션은 미지원입니다. 영구 방은 생성자가 방장을 유지하고 방장 위임은 미구현입니다.
+  - 방에서 빠질 때 서버가 채팅 구독을 해제하는 처리는 미구현입니다.
+- **다음 계획**
+  - 게임명 별칭 매핑·부분일치 검색의 남은 작업 마무리
+  - PC나 브라우저가 달라도 같은 사용자로 식별하는 UID 영구 식별, 닉네임 공유, 통화 입장 알림음 (계획 단계)
