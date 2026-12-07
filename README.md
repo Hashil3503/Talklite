@@ -30,10 +30,10 @@ Oracle Cloud 무료 ARM 서버(Docker 컨테이너 4개 + Caddy 자동 HTTPS)에
 
 ---
 
-## 2. 프로젝트 요약 (문제 · 내가 한 일 · 결과)
+## 2. 프로젝트 요약 (문제 · 구현 내용 · 결과)
 
 - **문제**: 기존 음성 플랫폼은 서버 가입, 친구 추가, 채널 설정 같은 절차가 무거워 "지금 같이 할 사람"을 바로 구하기 어렵습니다. 기술적으로는 (1) 여러 사람이 동시에 같은 방에 들어올 때 정원이 초과되지 않아야 하고, (2) 서버 비용 없이 여러 명이 실시간으로 음성 통화해야 했습니다.
-- **내가 한 일**: 기획·설계·구현·배포를 혼자 수행했습니다.
+- **구현 내용**: 기획·설계·구현·배포를 혼자 수행했습니다.
   - 백엔드: Spring Boot 3.5 / Java 21 기반 REST + STOMP 서버, Redis(Hash/Set/ZSet/Lua/Pub·Sub)와 MariaDB 하이브리드 저장, 서버 발급 UID 기반 인증·방 멤버 권한 검사
   - 프론트엔드: React 19 + Zustand 상태 관리, WebRTC P2P Mesh 음성(최대 6인), Web Audio 기반 오디오 엔진, RNNoise 온디바이스 잡음 제거
   - 배포: Docker Compose 4개 컨테이너를 Oracle Cloud 무료 ARM VM에 올리고 Caddy로 HTTPS 구성(월 $0)
@@ -97,8 +97,8 @@ flowchart TB
 ## 5. 주요 설계 판단 및 문제 해결
 
 ### 1) WebRTC 통화에서 상대 목소리가 안 들리는 문제 — 원인 가설 2번 실패 후 근본 원인 해결
-- **문제**: 실환경 P2P 통화 테스트에서 상대방에게 내 목소리가 전혀 전달되지 않았습니다. 송신 게인 노드 제거, `AudioContext.resume()` 자동 호출, 송신 파이프라인 단순화 등 1·2차 시도는 모두 실패했습니다.
-- **내가 한 일 (선택 이유)**: 원인을 두 가지로 분리해 찾았습니다.
+- **문제**: 실환경 P2P 통화 테스트에서 상대방에게 송신 측 목소리가 전혀 전달되지 않았습니다. 송신 게인 노드 제거, `AudioContext.resume()` 자동 호출, 송신 파이프라인 단순화 등 1·2차 시도는 모두 실패했습니다.
+- **해결 방법 (선택 이유)**: 원인을 두 가지로 분리해 찾았습니다.
   1. SDP보다 ICE Candidate가 먼저 도착하면 브라우저가 이를 버려 P2P 연결 자체가 맺어지지 않음 → `pendingCandidates` 대기 큐를 두고 SDP 협상 완료 직후 한꺼번에 연결 ([webrtc.ts](./frontend/src/lib/webrtc.ts))
   2. Chromium은 원격 스트림을 `<audio>`로 재생하지 않고 Web Audio로만 연결하면 오디오 디코딩을 건너뛰는 문제 → 숨김 `<audio autoplay>`로 디코더를 깨움 ([voiceAudioEngine.ts](./frontend/src/lib/voiceAudioEngine.ts))
   - 이후 `<audio>`와 Web Audio가 동시에 같은 소리를 내 로봇 목소리(빗살 필터 위상 간섭)가 나는 2차 문제가 생겨, `<audio>`를 `muted`로 두고 실제 출력은 Web Audio 한 경로(`masterGain → destination`)로 일원화했습니다.
@@ -107,7 +107,7 @@ flowchart TB
 
 ### 2) 문서-코드 검수에서 드러난 인증·권한 구멍 보강
 - **문제**: 문서와 코드를 대조하는 검수에서 보안 결함 3건이 확인됐습니다. (1) 클라이언트가 보낸 UID로 그대로 세션 토큰을 발급해 남의 UID를 사칭할 수 있음, (2) 방 정보·대화 조회와 STOMP 구독에 방 멤버 검사가 없음, (3) 방 멤버가 아니어도(강퇴된 사람 포함) 채팅·시그널링을 보낼 수 있음.
-- **내가 한 일 (선택 이유)**:
+- **해결 방법 (선택 이유)**:
   - UID와 비밀값을 서버가 발급하고, 비밀값은 SHA-256 해시만 MariaDB(`user_credential`)에 저장. 비밀값이 없거나 틀리면 새 UID를 발급해 기존 UID로는 토큰을 못 받게 함 ([SessionService](./backend/src/main/java/com/talklite/auth/SessionService.java))
   - STOMP 구독은 허용 목록(`/topic/lobby`, `/topic/room/{id}`, `/chat`, `/speaker`, `/signal/{본인}`)만 통과시키고, 비공개 방은 멤버만 구독 가능하게 함 ([WebSocketAuthInterceptor](./backend/src/main/java/com/talklite/config/WebSocketAuthInterceptor.java))
   - 채팅·시그널링·음성 참여 요청은 서버에서 방 멤버 여부를 확인하고, 멤버가 아니면 무시
@@ -116,7 +116,7 @@ flowchart TB
 
 ### 3) 정원 경쟁(Race Condition)을 애플리케이션 락 없이 Lua로 처리
 - **문제**: 여러 사용자가 동시에 같은 방에 입장하거나, 방장이 정원을 줄이는 도중에 새 사용자가 들어오면 "조회 후 변경" 사이에 정원이 초과될 수 있습니다.
-- **내가 한 일 (선택 이유)**: 자바 쪽에서 락을 거는 대신, 조건 검사와 상태 변경을 Redis 단일 스레드 안에서 한 번에 실행하는 Lua 스크립트(`join.lua`, `voice_join.lua`, `gc.lua`, `destroy.lua`, `update_room.lua`)로 옮겼습니다. 방 수정 때는 이전 게임·태그를 같은 스크립트에서 읽어 `SREM`/`SADD`까지 원자적으로 재색인하므로 검색 인덱스에 고아 데이터가 남지 않습니다.
+- **해결 방법 (선택 이유)**: 자바 쪽에서 락을 거는 대신, 조건 검사와 상태 변경을 Redis 단일 스레드 안에서 한 번에 실행하는 Lua 스크립트(`join.lua`, `voice_join.lua`, `gc.lua`, `destroy.lua`, `update_room.lua`)로 옮겼습니다. 방 수정 때는 이전 게임·태그를 같은 스크립트에서 읽어 `SREM`/`SADD`까지 원자적으로 재색인하므로 검색 인덱스에 고아 데이터가 남지 않습니다.
 - **결과**: 정원 3명 방에 10명이 동시 입장하면 2명 성공·8명 409, 입장 요청 500건(동시 50개) 테스트에서 정원 초과 0건을 확인했습니다. 정원 축소와 입장이 겹치는 경합은 `update_room.lua`가 409(`room_capacity_conflict`)로 막습니다. (같은 PC의 MockMvc 테스트이며, 응답시간 기준은 평균 200ms·p95 500ms 미만으로 설정한 통과 조건입니다.)
 
 ---
