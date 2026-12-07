@@ -50,21 +50,22 @@ Oracle Cloud 무료 ARM 서버(Docker 컨테이너 4개 + Caddy 자동 HTTPS)에
 ### 전체 구조
 
 ```mermaid
-flowchart LR
-  FE["Frontend<br/>React 19 + Vite 7"]
-  BE["Spring Boot 3.5 Backend"]
-  REDIS[("Redis 7<br/>실시간 방 상태·동시성<br/>Hash/Set/ZSet/Lua/Pub·Sub")]
-  DB[("MariaDB 11<br/>영구 방·대화·강퇴 목록·UID 비밀값 해시")]
+flowchart TB
+  FE["Frontend · React 19"]
   PEER["다른 참여자 브라우저"]
-  STUN[["Google STUN"]]
+  BE["Backend · Spring Boot 3.5"]
+  REDIS[("Redis 7<br/>실시간 방 상태")]
+  DB[("MariaDB 11<br/>영구 데이터")]
 
-  FE -->|"REST /api/*<br/>인증·방·검색·채팅 이미지"| BE
-  FE <-->|"STOMP WebSocket /ws<br/>채팅·시그널링·방 동기화"| BE
+  FE <-->|"WebRTC 음성 (P2P)"| PEER
+  FE -->|"REST /api"| BE
+  FE <-->|"STOMP /ws"| BE
   BE --> REDIS
   BE --> DB
-  FE <-->|"WebRTC P2P Mesh 음성"| PEER
-  FE -.-> STUN
 ```
+
+- **REST `/api/*`**: 인증·방·검색·채팅 이미지 / **STOMP `/ws`**: 채팅·시그널링·방 동기화 / **WebRTC**: 음성은 서버를 거치지 않고 참여자끼리 직접 전송(Google STUN으로 연결 경로 탐색)
+- **Redis**: 방 메타·멤버·태그 역색인·Pub/Sub(Hash/Set/ZSet/Lua) / **MariaDB**: 영구 방·대화·강퇴 목록·UID 비밀값 해시
 
 - **Relay-Only 규약**: 모든 실시간 이벤트는 Redis Pub/Sub으로만 발행하고, STOMP 브로드캐스트는 `RedisMessageSubscriber` 한 곳에서만 수행합니다. 이중 발송·로컬 브로드캐스트 누수를 구조적으로 막기 위한 설계입니다.
 - **배포 구조**: 외부에는 Caddy(80/443)만 열고, 백엔드·Redis·MariaDB는 내부 네트워크에서만 접근합니다.
