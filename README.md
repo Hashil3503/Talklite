@@ -83,12 +83,12 @@ flowchart LR
 
 | 영역 | 기술 | 선택한 이유 |
 | :--- | :--- | :--- |
-| **Frontend** | React 19, TypeScript 5, Vite 7, Tailwind CSS 4 | 모바일 우선 반응형 SPA. 목업 CSS를 Tailwind 토큰으로 옮겨 딥다크 Bento UI 구성 |
+| **Frontend** | React 19, TypeScript 5, Vite 7, Tailwind CSS 4 | 로비·방·채팅·보이스 화면을 컴포넌트 단위로 나누고 STOMP·시그널링 메시지를 TypeScript 타입으로 검사, Tailwind 테마 토큰으로 모바일 우선 다크 UI를 일관되게 구성 |
 | **State** | Zustand 5 | WebRTC Manager·AudioContext처럼 React 밖에서 수명이 관리되는 객체를 전역에서 다뤄야 해서, 보일러플레이트가 적고 외부 스토어 구독이 자유로운 Zustand 선택 (Redux 대비) |
 | **Realtime** | Spring WebSocket(STOMP), Redis Pub/Sub, `@stomp/stompjs` | Spring 내장 Simple Broker만으로는 멀티 인스턴스 브로드캐스트가 안 되어 발행은 Redis Pub/Sub 단일 경로, 구독은 STOMP로 중계하는 Relay-Only 구조 채택 |
 | **Voice** | WebRTC P2P Mesh, Web Audio API, RNNoise(WASM) | 6인 이하 소규모 파티가 대상이라 서버 미디어 릴레이(SFU)가 불필요 — 서버 비용·지연·구현 복잡도에서 Mesh가 유리. 잡음 제거는 서버 부하 없이 말하는 쪽 브라우저에서 실행 |
 | **Data** | Redis 7 (Hash/Set/ZSet + Lua), MariaDB 11 | 방 메타·멤버·체류시간·태그 역색인은 Redis로, 재시작에도 남아야 하는 영구 방·대화·강퇴 목록·UID 비밀값 해시는 MariaDB로 분리(하이브리드). Redis는 휘발 모드(`--save "" --appendonly no`)로 운영 |
-| **Backend** | Java 21, Spring Boot 3.5, Maven | 실시간 STOMP·Redis 연동이 안정적이고 통합 테스트(`@SpringBootTest`)로 동시성·보안 시나리오를 검증하기 쉬움 |
+| **Backend** | Java 21, Spring Boot 3.5, Maven | STOMP WebSocket·Redis Pub/Sub 연동을 프레임워크 차원에서 지원해 실시간 중계 서버 구현에 적합, `@SpringBootTest`로 동시성·권한 시나리오를 실제 Redis·MariaDB에 붙여 통합 검증 |
 | **Deploy / Test** | Docker Compose, Oracle Cloud Always Free ARM, Caddy, DuckDNS, JUnit(통합 테스트), Vitest | JVM 상주 프로세스·WebSocket·자체 DB가 필요해 서버리스(Vercel 등)는 불가. 무료 티어 비교 후 Oracle ARM 무료 VM만 상시 가동 조건을 충족해 선택, Caddy로 인증서 자동 발급 |
 
 ---
