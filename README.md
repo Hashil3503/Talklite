@@ -204,6 +204,6 @@ cd frontend && npm install && npm run dev
 
 ---
 
-## 9. 라이선스
+## 9. License
 
-MIT License로 배포합니다. 자세한 내용은 [LICENSE](LICENSE)를 참고하세요.
+MIT © 2026 Hashil3503
